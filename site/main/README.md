@@ -2,14 +2,14 @@
 
 What the daily run found for wardex built from `main` (version string `0.7.0b1`, commit `4d7ac91381`).
 
-Generated on 28 Nov 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/wardex-labs/wardex-sdk/blob/main/AGENTS.md).
+Generated on 29 Nov 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/wardex-labs/wardex-sdk/blob/main/AGENTS.md).
 
 ## all_frameworks
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.189, langgraph 1.2.24, langgraph-prebuilt 1.1.3, openai-agents 0.23.1, pydantic-ai-slim 2.77.0` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.189, langgraph 1.2.24, langgraph-prebuilt 1.1.3, openai-agents 0.23.1, pydantic-ai-slim 2.77.0` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## claude-agent-sdk
 
@@ -19,26 +19,26 @@ Generated on 28 Nov 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| framework release | newest tested release | `claude-agent-sdk 0.2.189` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newest tested release, oldest Python | `claude-agent-sdk 0.2.189` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | oldest tested release | `claude-agent-sdk 0.2.82` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| live program (watching) | newest tested release | `claude-agent-sdk 0.2.189` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| framework release | newest tested release | `claude-agent-sdk 0.2.189` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | newest tested release, oldest Python | `claude-agent-sdk 0.2.189` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | oldest tested release | `claude-agent-sdk 0.2.82` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| live program (watching) | newest tested release | `claude-agent-sdk 0.2.189` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## codex_exec
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| live program (watching) | newer than the tested range | `@openai/codex 0.172.0` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| live program (watching) | newest tested release | `@openai/codex 0.160.0` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| live program (watching) | newer than the tested range | `@openai/codex 0.172.0` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| live program (watching) | newest tested release | `@openai/codex 0.160.0` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## hermes_agent
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| Hermes release (watching) | newer than the tested range | `hermes-agent v0.23.5` | `3.14` | pass | 28 Nov 2026 | - |
-| Hermes release (watching) | newest tested release | `hermes-agent v0.23.3` | `3.14` | pass | 28 Nov 2026 | - |
+| Hermes release (watching) | newer than the tested range | `hermes-agent v0.23.5` | `3.14` | pass | 29 Nov 2026 | - |
+| Hermes release (watching) | newest tested release | `hermes-agent v0.23.3` | `3.14` | pass | 29 Nov 2026 | - |
 
 ## langgraph
 
@@ -49,10 +49,10 @@ Generated on 28 Nov 2026 from the run records on this branch; nothing here is wr
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
 | development branch (watching) | head of the default branch | `langgraph head-3e3dbd42c5, langgraph-prebuilt head-3e3dbd42c5` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newest tested release, oldest Python | `langgraph 1.2.24` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | oldest tested release | `langgraph 1.2.0, langgraph-prebuilt 1.1.0` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| beside another instrumentation (watching) | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| framework release | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | newest tested release, oldest Python | `langgraph 1.2.24` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | oldest tested release | `langgraph 1.2.0, langgraph-prebuilt 1.1.0` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| beside another instrumentation (watching) | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## openai-agents
 
@@ -63,14 +63,14 @@ Generated on 28 Nov 2026 from the run records on this branch; nothing here is wr
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
 | development branch (watching) | head of the default branch | `openai-agents head-6afdd47b4f` | `3.14` | tests fail | 28 Nov 2026 | - |
-| beside another instrumentation (watching) | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newer than the tested range | `openai-agents 0.24.0` | `3.14` | tests fail | 28 Nov 2026 | - |
-| framework release | newer than the tested range | `openai-agents 0.25.0` | `3.14` | tests fail | 28 Nov 2026 | - |
-| framework release | newer than the tested range | `openai-agents 0.26.0` | `3.14` | tests fail | 28 Nov 2026 | - |
-| framework release | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newest tested release, oldest Python | `openai-agents 0.23.1` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | oldest tested release | `openai-agents 0.22.0` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newest patch of a tested line | `openai-agents 0.22.3` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| beside another instrumentation (watching) | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | newer than the tested range | `openai-agents 0.24.0` | `3.14` | tests fail | 29 Nov 2026 | - |
+| framework release | newer than the tested range | `openai-agents 0.25.0` | `3.14` | tests fail | 29 Nov 2026 | - |
+| framework release | newer than the tested range | `openai-agents 0.26.0` | `3.14` | tests fail | 29 Nov 2026 | - |
+| framework release | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | newest tested release, oldest Python | `openai-agents 0.23.1` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | oldest tested release | `openai-agents 0.22.0` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | newest patch of a tested line | `openai-agents 0.22.3` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 Failing tests on `openai-agents head-6afdd47b4f`:
 
@@ -104,14 +104,14 @@ Failing tests on `openai-agents 0.26.0`:
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3, openai-agents 0.23.1` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| frameworks together (watching) | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3, openai-agents 0.23.1` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## openai_agents__pydantic_ai
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `openai-agents 0.23.1, pydantic-ai-slim 2.77.0` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| frameworks together (watching) | newest tested release | `openai-agents 0.23.1, pydantic-ai-slim 2.77.0` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## pydantic-ai
 
@@ -121,10 +121,10 @@ Failing tests on `openai-agents 0.26.0`:
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| beside another instrumentation (watching) | newest tested release | `pydantic-ai-slim 2.77.0` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newest tested release | `pydantic-ai-slim 2.77.0` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | newest tested release, oldest Python | `pydantic-ai-slim 2.54.0` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
-| framework release | oldest tested release | `pydantic-ai-slim 2.54.0` | `3.10` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| beside another instrumentation (watching) | newest tested release | `pydantic-ai-slim 2.77.0` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | newest tested release | `pydantic-ai-slim 2.77.0` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | newest tested release, oldest Python | `pydantic-ai-slim 2.54.0` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
+| framework release | oldest tested release | `pydantic-ai-slim 2.54.0` | `3.10` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## What the README says, and what proves it
 

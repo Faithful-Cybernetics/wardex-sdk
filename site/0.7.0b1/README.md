@@ -2,7 +2,7 @@
 
 What the daily run found for `wardex-sdk==0.7.0b1` as PyPI serves it, with the tests of its own tag `python-v0.7.0b1`.
 
-Generated on 28 Nov 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/wardex-labs/wardex-sdk/blob/main/AGENTS.md).
+Generated on 29 Nov 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/wardex-labs/wardex-sdk/blob/main/AGENTS.md).
 
 ## claude-agent-sdk
 
@@ -12,7 +12,7 @@ Generated on 28 Nov 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| published wardex release (watching) | newest tested release | `claude-agent-sdk 0.2.189` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| published wardex release (watching) | newest tested release | `claude-agent-sdk 0.2.189` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## langgraph
 
@@ -22,7 +22,7 @@ Generated on 28 Nov 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| published wardex release (watching) | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| published wardex release (watching) | newest tested release | `langgraph 1.2.24, langgraph-prebuilt 1.1.3` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 ## openai-agents
 
@@ -32,8 +32,8 @@ Generated on 28 Nov 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| published wardex release (watching) | newer than the tested range | `openai-agents 0.26.0` | `3.14` | tests fail | 28 Nov 2026 | - |
-| published wardex release (watching) | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| published wardex release (watching) | newer than the tested range | `openai-agents 0.26.0` | `3.14` | tests fail | 29 Nov 2026 | - |
+| published wardex release (watching) | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
 
 Failing tests on `openai-agents 0.26.0`:
 
@@ -50,4 +50,4 @@ Failing tests on `openai-agents 0.26.0`:
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| published wardex release (watching) | newest tested release | `pydantic-ai-slim 2.77.0` | `3.14` | pass | 28 Nov 2026 | 28 Nov 2026 |
+| published wardex release (watching) | newest tested release | `pydantic-ai-slim 2.77.0` | `3.14` | pass | 29 Nov 2026 | 29 Nov 2026 |
