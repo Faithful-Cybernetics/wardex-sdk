@@ -219,9 +219,9 @@ langchain-core==1.8.5 \
 langchain-protocol==0.0.22 \
     --hash=sha256:61267bc9f478c9df35ccdafd9fdf556b2698435232d59def54b3809bb02585bb \
     --hash=sha256:d264998a507b735320c15a7b366051cbf41e21f771bea1b03a911f2c58af02e7
-langgraph==1.2.24 \
-    --hash=sha256:312f9a75c1aa0dde5571da32c5c24b891e726fa9781b835b956ec6d9746fa943 \
-    --hash=sha256:86b0dd611b7201cb393da2de0e064029c1bef520f11a5e6ee04be53c2a815bc7
+langgraph==1.2.25 \
+    --hash=sha256:0a715309a4b379e5006f0bd0226f8c11cf7d8a18e09c5dbaed82d153d639965c \
+    --hash=sha256:7bc29df1258c46fb4d55dcfa0f9fb5aae4753741569ba8843ac74c1d21e1b119
 langgraph-checkpoint==4.3.2 \
     --hash=sha256:60e02eb2c2eefc4c22fb1549f1c90b85ce9617377604596c5f34fbd6af0bd6e9 \
     --hash=sha256:fcab8468c7e965d7055e2a35c253d73a145624ef4728b150ca7c361f4afca286
@@ -231,9 +231,9 @@ langgraph-prebuilt==1.1.3 \
 langgraph-sdk==0.4.14 \
     --hash=sha256:13eb1fee92504d87c1f0f43c8e213e7ba0a46bd23a07e3198e413d48efac5833 \
     --hash=sha256:d47a6755890ae537aa80613a3138680ac77f5d256a2d3953af95a96328e6964d
-langsmith==0.16.3 \
-    --hash=sha256:2df8fa8250733a449081896f239f071f6c861a59e7c904cfd5e74ca738f2778c \
-    --hash=sha256:d0e269f95686130670259929d00a99e5a1b94f660ba750098c9eab60b97a772a
+langsmith==0.16.5 \
+    --hash=sha256:31cd078ee7d579b5efd7f60bbbc9ff60f7baad031b397181b0e763ce552baa7a \
+    --hash=sha256:9e982afacd06e88f489b0bfde9cd2ed68b418f9d0b6410d37fd8bfa4139dd3fe
 numpy==2.5.5 \
     --hash=sha256:08f1b9abf1707fa89c125aaa17e78389c063fb20ce37a141b47821e996f4a1db \
     --hash=sha256:095113ee2ceab6a9501b184eff5ea806973d3a63d74a8cbc15e4911e754da9c1 \
@@ -734,7 +734,7 @@ uuid-utils==0.20.0 \
     --hash=sha256:fe039dd1e46bc1d4767a973bb6330f5c8b671422664af01c39af90a3decfc253 \
     --hash=sha256:ffa0842a682f65b565befbfcf792b7b029edfb3cffaeb8dc382c458f49980591
 /home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:4164db1c76cfba5f5cb7590f193c822e85cad5cc2f1da56bd7d7bc58c517d6a0
+    --hash=sha256:8e8616e91ab66ba60711498c1e125922560c3a36b0ed0b34a9022acdb0094588
 websockets==17.4 \
     --hash=sha256:00ad98e4bb0df7a6711c645eec16d5a9fdf99f0692bd4f5b6cb85a68677ba8df \
     --hash=sha256:0132e3cbd3f5cfc1ec77588961b302d72a02e2603b82c2c23fd5fb59dc4fa206 \

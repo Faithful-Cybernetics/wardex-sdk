@@ -9,11 +9,11 @@
  },
  "kinds": {
   "cli": {
-   "last_complete": "2026-12-01",
+   "last_complete": "2026-12-02",
    "points": 3
   },
   "combination": {
-   "last_complete": "2026-12-01",
+   "last_complete": "2026-12-02",
    "points": 3
   },
   "devbranch": {
@@ -21,48 +21,48 @@
    "points": 2
   },
   "framework": {
-   "last_complete": "2026-12-01",
+   "last_complete": "2026-12-02",
    "points": 16
   },
   "hermes": {
-   "last_complete": "2026-12-01",
+   "last_complete": "2026-12-02",
    "points": 2
   },
   "neighbour": {
-   "last_complete": "2026-12-01",
+   "last_complete": "2026-12-02",
    "points": 3
   },
   "prerelease": {
-   "last_complete": "2026-12-01",
+   "last_complete": "2026-12-02",
    "points": 0
   },
   "published": {
-   "last_complete": "2026-12-01",
+   "last_complete": "2026-12-02",
    "points": 5
   }
  },
- "last_scheduled": "2026-12-01T09:00:09Z",
+ "last_scheduled": "2026-12-02T15:42:04Z",
  "points": {
   "anthropic_agent_sdk--claim_top": {
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "claude-agent-sdk": "0.2.189"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -71,7 +71,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_agent_sdk_adapter_install.py",
      "test_agent_sdk_assembler.py",
@@ -121,22 +121,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "claude-agent-sdk": "0.2.189"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
@@ -145,7 +145,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_agent_sdk_adapter_install.py",
      "test_agent_sdk_assembler.py",
@@ -195,22 +195,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "claude-agent-sdk": "0.2.82"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
@@ -219,7 +219,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_agent_sdk_adapter_install.py",
      "test_agent_sdk_assembler.py",
@@ -269,22 +269,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "claude-agent-sdk": "0.2.189"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -293,7 +293,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "e2e_cli_live.py"
     ],
@@ -307,7 +307,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -340,31 +340,31 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "@openai/codex": "0.172.0"
+     "@openai/codex": "0.173.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "@openai/codex": "0.172.0"
+     "@openai/codex": "0.173.0"
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "e2e_cli_live.py"
     ],
@@ -373,16 +373,16 @@
     "selection_sha256": "60d5ac8751babc6f4487cd798deffdab67bfb13a17c498312be47b3f91b320e9",
     "skipped_ids": [],
     "targets": {
-     "@openai/codex": "0.172.0"
+     "@openai/codex": "0.173.0"
     }
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
-     "@openai/codex": "0.172.0"
+     "@openai/codex": "0.173.0"
     }
    },
    "not_ours_days": 0,
@@ -402,7 +402,7 @@
     },
     "subject": "codex_exec",
     "targets": {
-     "@openai/codex": "0.172.0"
+     "@openai/codex": "0.173.0"
     },
     "watching": true
    }
@@ -411,22 +411,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "@openai/codex": "0.160.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -435,7 +435,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "e2e_cli_live.py"
     ],
@@ -449,7 +449,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -482,39 +482,39 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "claude-agent-sdk": "0.2.189",
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1",
      "pydantic-ai-slim": "2.77.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
      "claude-agent-sdk": "0.2.189",
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1",
      "pydantic-ai-slim": "2.77.0"
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_agent_sdk_adapter_install.py",
      "test_agent_sdk_assembler.py",
@@ -565,7 +565,7 @@
     "skipped_ids": [],
     "targets": {
      "claude-agent-sdk": "0.2.189",
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1",
      "pydantic-ai-slim": "2.77.0"
@@ -573,12 +573,12 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
      "claude-agent-sdk": "0.2.189",
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1",
      "pydantic-ai-slim": "2.77.0"
@@ -605,7 +605,7 @@
     "subject": "all_frameworks",
     "targets": {
      "claude-agent-sdk": "0.2.189",
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1",
      "pydantic-ai-slim": "2.77.0"
@@ -617,35 +617,35 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1"
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_conversation_boundaries.py",
      "test_langgraph_adapter.py",
@@ -669,18 +669,18 @@
     "selection_sha256": "93b964d898aeb6cf3a27c4b2af05a5a94a8e0b73cfcb4dd48518813afd9cafa8",
     "skipped_ids": [],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1"
     }
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1"
     }
@@ -703,7 +703,7 @@
     },
     "subject": "openai_agents__langgraph",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3",
      "openai-agents": "0.23.1"
     },
@@ -714,23 +714,23 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.23.1",
      "pydantic-ai-slim": "2.77.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -740,7 +740,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_bedrock_semantics.py",
      "test_bridge_core.py",
@@ -773,7 +773,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -973,36 +973,36 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "hermes-agent": "v0.23.5"
+     "hermes-agent": "v0.23.6"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "hermes-agent": "v0.23.5"
+     "hermes-agent": "v0.23.6"
     }
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
-     "hermes-agent": "v0.23.5"
+     "hermes-agent": "v0.23.6"
     }
    },
    "not_ours_days": 0,
@@ -1022,7 +1022,7 @@
     },
     "subject": "hermes_agent",
     "targets": {
-     "hermes-agent": "v0.23.5"
+     "hermes-agent": "v0.23.6"
     },
     "watching": true
    }
@@ -1031,22 +1031,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "hermes-agent": "v0.23.3"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -1056,7 +1056,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -1089,33 +1089,33 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_langgraph_adapter.py",
      "test_langgraph_conformance.py",
@@ -1133,7 +1133,7 @@
     "selection_sha256": "f2d278ee5100d34d0969cfeee5bafa2251239318351add4620e55787dfd355c6",
     "skipped_ids": [],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
@@ -1154,7 +1154,7 @@
     },
     "subject": "langgraph",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     },
     "watching": false
@@ -1164,31 +1164,31 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "langgraph": "1.2.24"
+     "langgraph": "1.2.25"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
     "targets": {
-     "langgraph": "1.2.24"
+     "langgraph": "1.2.25"
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_langgraph_adapter.py",
      "test_langgraph_conformance.py",
@@ -1208,7 +1208,7 @@
      "test_langgraph_control_flow.py::test_an_interrupt_through_the_async_seams_is_control_flow_too"
     ],
     "targets": {
-     "langgraph": "1.2.24"
+     "langgraph": "1.2.25"
     }
    },
    "not_ours_days": 0,
@@ -1228,7 +1228,7 @@
     },
     "subject": "langgraph",
     "targets": {
-     "langgraph": "1.2.24"
+     "langgraph": "1.2.25"
     },
     "watching": false
    }
@@ -1237,23 +1237,23 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "langgraph": "1.2.0",
      "langgraph-prebuilt": "1.1.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
@@ -1263,7 +1263,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_langgraph_adapter.py",
      "test_langgraph_conformance.py",
@@ -1314,22 +1314,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "pydantic-ai-slim": "2.77.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -1338,7 +1338,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "e2e_neighbour.py"
     ],
@@ -1352,7 +1352,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -1385,33 +1385,33 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "e2e_neighbour.py"
     ],
@@ -1420,17 +1420,17 @@
     "selection_sha256": "329a5eb74368884bc00ee51bed62790cec6c6892ca9e977a59837f4b3065a1b1",
     "skipped_ids": [],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
@@ -1451,7 +1451,7 @@
     },
     "subject": "langgraph",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     },
     "watching": true
@@ -1461,22 +1461,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.23.1"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -1485,7 +1485,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "e2e_neighbour.py"
     ],
@@ -1499,7 +1499,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -1538,7 +1538,7 @@
    "last": {
     "cause": "new_version",
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
@@ -1547,17 +1547,17 @@
     ],
     "outcome": "fail",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.24.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": "new_version",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
      "test_openai_agents_silent_gaps.py::test_a_disabled_nested_run_inside_a_traced_one_loses_only_its_own_joins",
@@ -1601,7 +1601,7 @@
    "last": {
     "cause": "new_version",
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
@@ -1611,17 +1611,17 @@
     ],
     "outcome": "fail",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.25.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": "new_version",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
      "test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer",
@@ -1658,15 +1658,15 @@
   },
   "openai_agents--beyond--0.26": {
    "failing_since": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     }
    },
    "last": {
     "cause": "new_version",
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
@@ -1676,17 +1676,17 @@
     ],
     "outcome": "fail",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": "new_version",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
      "test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer",
@@ -1696,7 +1696,7 @@
     "outcome": "fail",
     "python": "3.14",
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     }
    },
    "not_ours_days": 0,
@@ -1716,7 +1716,7 @@
     },
     "subject": "openai_agents",
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     },
     "watching": false
    }
@@ -1725,22 +1725,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.23.1"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -1749,7 +1749,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_conversation_boundaries.py",
      "test_openai_agents_adapter.py",
@@ -1792,22 +1792,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.23.1"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
@@ -1816,7 +1816,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_conversation_boundaries.py",
      "test_openai_agents_adapter.py",
@@ -1859,22 +1859,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.22.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
@@ -1883,7 +1883,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_conversation_boundaries.py",
      "test_openai_agents_adapter.py",
@@ -1926,22 +1926,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.22.3"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -1950,7 +1950,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_conversation_boundaries.py",
      "test_openai_agents_adapter.py",
@@ -1993,22 +1993,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "claude-agent-sdk": "0.2.189"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -2017,7 +2017,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_agent_sdk_adapter_install.py",
      "test_agent_sdk_assembler.py",
@@ -2042,7 +2042,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -2078,33 +2078,33 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_langgraph_adapter.py",
      "test_langgraph_conformance.py",
@@ -2121,17 +2121,17 @@
     "selection_sha256": "905fcc58bd7130b966d9764c56b4ff695f1de373239e49b7acad4a32cefbcef6",
     "skipped_ids": [],
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     }
    },
@@ -2155,7 +2155,7 @@
     },
     "subject": "langgraph",
     "targets": {
-     "langgraph": "1.2.24",
+     "langgraph": "1.2.25",
      "langgraph-prebuilt": "1.1.3"
     },
     "watching": true
@@ -2163,15 +2163,15 @@
   },
   "published--0.7.0b1--openai_agents--beyond--0.26": {
    "failing_since": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     }
    },
    "last": {
     "cause": "new_version",
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
@@ -2181,17 +2181,17 @@
     ],
     "outcome": "fail",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": "new_version",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
      "test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer",
@@ -2201,12 +2201,12 @@
     "outcome": "fail",
     "python": "3.14",
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     }
    },
    "last_said": {
     "cause": "new_version",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [
      "test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root",
      "test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer",
@@ -2215,7 +2215,7 @@
     ],
     "outcome": "fail",
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     }
    },
    "not_ours_days": 0,
@@ -2238,7 +2238,7 @@
     },
     "subject": "openai_agents",
     "targets": {
-     "openai-agents": "0.26.1"
+     "openai-agents": "0.26.2"
     },
     "watching": true
    }
@@ -2247,22 +2247,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "openai-agents": "0.23.1"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -2271,7 +2271,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_conversation_boundaries.py",
      "test_openai_agents_adapter.py",
@@ -2289,7 +2289,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -2325,22 +2325,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "pydantic-ai-slim": "2.77.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -2349,7 +2349,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_bedrock_semantics.py",
      "test_bridge_core.py",
@@ -2375,7 +2375,7 @@
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
@@ -2411,22 +2411,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "pydantic-ai-slim": "2.77.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
@@ -2435,7 +2435,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_bedrock_semantics.py",
      "test_bridge_core.py",
@@ -2485,22 +2485,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "pydantic-ai-slim": "2.54.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
@@ -2509,7 +2509,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_bedrock_semantics.py",
      "test_bridge_core.py",
@@ -2559,22 +2559,22 @@
    "last": {
     "cause": null,
     "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-01T09:00:09Z",
-     "46612143090"
+     "2026-12-02T15:42:04Z",
+     "46917763605"
     ],
     "targets": {
      "pydantic-ai-slim": "2.54.0"
     },
-    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.10",
@@ -2583,7 +2583,7 @@
     }
    },
    "last_green": {
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "files": [
      "test_bedrock_semantics.py",
      "test_bridge_core.py",
@@ -2747,6 +2747,19 @@
    "sdk_commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
    "started_at": "2026-12-01T09:00:09Z",
    "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46612143090"
+  },
+  {
+   "attempt": "1",
+   "cadence": "daily",
+   "date": "2026-12-02",
+   "id": "46917763605",
+   "points": 32,
+   "red": false,
+   "ref": "refs/heads/main",
+   "scope": "all",
+   "sdk_commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
+   "started_at": "2026-12-02T15:42:04Z",
+   "url": "https://github.com/wardex-labs/wardex-sdk/actions/runs/46917763605"
   }
  ],
  "schema": 2,
@@ -2778,7 +2791,7 @@
      },
      "evidence": "live",
      "label": "langgraph",
-     "newest": "1.2.24",
+     "newest": "1.2.25",
      "replay_of": null,
      "said": {
       "langgraph": "1.2.x",
@@ -2794,7 +2807,7 @@
      },
      "evidence": "live",
      "label": "openai-agents",
-     "newest": "0.26.1",
+     "newest": "0.26.2",
      "replay_of": null,
      "said": {
       "openai-agents": "0.22.x, 0.23.x"
@@ -2816,7 +2829,7 @@
     }
    },
    "commit": "77b59d9dc23f2401318b09887f8bd43c8c817258",
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "override": null,
    "ref": "python-v0.7.0b1"
   },
@@ -2847,7 +2860,7 @@
      },
      "evidence": "live",
      "label": "langgraph",
-     "newest": "1.2.24",
+     "newest": "1.2.25",
      "replay_of": null,
      "said": {
       "langgraph": "1.2.x",
@@ -2863,7 +2876,7 @@
      },
      "evidence": "live",
      "label": "openai-agents",
-     "newest": "0.26.1",
+     "newest": "0.26.2",
      "replay_of": null,
      "said": {
       "openai-agents": "0.22.x, 0.23.x"
@@ -2917,7 +2930,7 @@
     }
    ],
    "commit": "4d7ac91381c6f1c7104a8e7cc32add14c840166e",
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "version": "0.7.0b1"
   }
  }
