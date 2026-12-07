@@ -48,7 +48,7 @@ Generated on 7 Dec 2026 from the run records on this branch; nothing here is wri
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| development branch (watching) | head of the default branch | `langgraph head-3e3dbd42c5, langgraph-prebuilt head-3e3dbd42c5` | `3.14` | pass | 30 Nov 2026 | 30 Nov 2026 |
+| development branch (watching) | head of the default branch | `langgraph head-e37840c3e9, langgraph-prebuilt head-e37840c3e9` | `3.14` | pass | 7 Dec 2026 | 7 Dec 2026 |
 | framework release | newest tested release | `langgraph 1.2.25, langgraph-prebuilt 1.1.3` | `3.14` | pass | 7 Dec 2026 | 7 Dec 2026 |
 | framework release | newest tested release, oldest Python | `langgraph 1.2.25` | `3.10` | pass | 7 Dec 2026 | 7 Dec 2026 |
 | framework release | oldest tested release | `langgraph 1.2.0, langgraph-prebuilt 1.1.0` | `3.10` | pass | 7 Dec 2026 | 7 Dec 2026 |
@@ -62,7 +62,7 @@ Generated on 7 Dec 2026 from the run records on this branch; nothing here is wri
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| development branch (watching) | head of the default branch | `openai-agents head-cfc8872dce` | `3.14` | tests fail | 30 Nov 2026 | - |
+| development branch (watching) | head of the default branch | `openai-agents head-7c8a356e46` | `3.14` | tests fail | 7 Dec 2026 | - |
 | beside another instrumentation (watching) | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 7 Dec 2026 | 7 Dec 2026 |
 | framework release | newer than the tested range | `openai-agents 0.24.0` | `3.14` | tests fail | 7 Dec 2026 | - |
 | framework release | newer than the tested range | `openai-agents 0.25.0` | `3.14` | tests fail | 7 Dec 2026 | - |
@@ -72,7 +72,7 @@ Generated on 7 Dec 2026 from the run records on this branch; nothing here is wri
 | framework release | oldest tested release | `openai-agents 0.22.0` | `3.10` | pass | 7 Dec 2026 | 7 Dec 2026 |
 | framework release | newest patch of a tested line | `openai-agents 0.22.3` | `3.14` | pass | 7 Dec 2026 | 7 Dec 2026 |
 
-Failing tests on `openai-agents head-cfc8872dce`:
+Failing tests on `openai-agents head-7c8a356e46`:
 
 - `test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root`
 - `test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer`
