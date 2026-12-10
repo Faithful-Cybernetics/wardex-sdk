@@ -507,12 +507,12 @@ openai==3.66.0 \
 openai-agents==0.23.1 \
     --hash=sha256:0183e6da7370df80f7cf900379d9f113e664e32b426f51aa7486c9091faf8f2d \
     --hash=sha256:2bbd0a87a42531d25638529396644defd3ff2afd92fd9ec7d2f02167e5458a99
-openinference-instrumentation==0.1.84 \
-    --hash=sha256:427f82a5b59702d684786dca0f24e4fd7baf6d273b4f18d7991dfa921bc77890 \
-    --hash=sha256:9f721eb6caf3473769fb223f3702042c3212e389c2cb51c54161a37026f264fe
-openinference-instrumentation-openai-agents==2.9.0 \
-    --hash=sha256:10a21d9c8947b5ae5d3d44543608de2d6adcfc5c1b04e5b2663acb657d92190c \
-    --hash=sha256:4fd7724dcb54b4ef4aca9feaf9e5f96cf28f18472d53b157de0aaf2dfe11bd94
+openinference-instrumentation==0.1.85 \
+    --hash=sha256:a46822316dfa583710511bc2d29416995632b73cf54cc6fe4b852b51207f4480 \
+    --hash=sha256:e4328684866598e66cd81141f0e4630b152105ee34cc74b679740cf847834f87
+openinference-instrumentation-openai-agents==2.9.1 \
+    --hash=sha256:987c13050ebbc789e14f6b5a7781fb824448a1bae47bffdff295fffef208bc93 \
+    --hash=sha256:f5860c809a0f495ef05b7a4c92425ed0eeb6e9645c3596efec540dd920224dc9
 openinference-semantic-conventions==0.1.48 \
     --hash=sha256:609f4a2a7cdc14b30dddefe44416d89f0df501fe799aed150b1f19f913b1fdcd \
     --hash=sha256:efbb03253a5900ca5b3a916d36e6253cadfae3007b209266c1d23c0406fcaf16
@@ -859,7 +859,7 @@ uvicorn==0.56.0 \
     --hash=sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440 \
     --hash=sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d
 /home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:79b9773af4852c34d1b6c78c215f030354e816baef64280880d57c2e37d66e87
+    --hash=sha256:b0dc8a9593a9b6160f1a6881f89f8f81d725d193ba889c42c11f5414642a13c2
 websockets==16.1.1 \
     --hash=sha256:01fbdcbac298efe19360b94bc0039c8f746f0220ba570f327577bfee81059175 \
     --hash=sha256:024193f8551a2b0eafbdd160911012c4e6c228c28430c84433253299a9e42d6a \
