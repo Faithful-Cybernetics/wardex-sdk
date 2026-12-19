@@ -33,7 +33,9 @@ INFO line with the two-line recipe that enables tracing without sending anything
 offers no `force_tracing` option — replacing the host's processor list is a host-behaviour change
 this SDK's own rules forbid an adapter to make. Tracing turned off LATER — the switch flipped after
 install, or one run's `RunConfig(tracing_disabled=True)` — is read at each run's entry instead, and
-counted and said once there (`note_tracing_off`).
+counted and said once there (`note_tracing_off`). The one exception is such a run under a trace
+already open: what the framework records of it differs by release, so it is counted and said by
+what then reaches this adapter (`span_arrived`).
 
 Seams, and the shape each forces:
 
@@ -122,6 +124,7 @@ from .._hash import hash_canonical
 from ._base import AdapterInterface
 from ._context import AdapterContext, Placement, RunHandle
 from ._openai_agents_entry import (
+    _TRACING_DISABLED_NOTICE,
     RUN_CALL,
     call_conversation,
     env_off,
@@ -131,6 +134,7 @@ from ._openai_agents_entry import (
     note_tracing_off,
     open_root,
     run_conversation,
+    span_arrived,
     switch_off,
 )
 from ._openai_agents_kinds import (
@@ -172,15 +176,6 @@ FRAMEWORK_EXTRA_PREFIXES = ("wardex.openai_agents.",)
 #: `_trace_start` and `_close_run` clear it.
 _PENDING_HANDOFF: contextvars.ContextVar[tuple[str, str, UnitKey, RunHandle | None] | None] = (
     contextvars.ContextVar("wardex_openai_agents_pending_handoff", default=None)
-)
-
-_TRACING_DISABLED_NOTICE = (
-    "openai-agents tracing is disabled, so wardex will show only the LLM calls "
-    "its interceptor captures: no agent, handoff, tool or guardrail spans. To "
-    "get them without sending anything to OpenAI, put these two lines BEFORE "
-    "wardex.init(): agents.set_tracing_disabled(False); "
-    "agents.set_trace_processors([]). Calling set_trace_processors after "
-    "wardex.init() removes wardex's processor as well."
 )
 
 _PROCESSOR_REMOVED_NOTICE = (
@@ -729,6 +724,7 @@ def _span_start(adapter: OpenAIAgentsAdapter, span: Any) -> None:
     trace = _current_trace(adapter, span, quiet=handler is None)
     if trace is None:
         return
+    span_arrived(ctx, trace)
     run = _run_state(adapter, trace)
     if run is None and _is_reattached(adapter, trace):
         # The ignored kinds take part in this one lookup on purpose: the resumed half's FIRST span
@@ -1314,7 +1310,7 @@ def _function_end(adapter: OpenAIAgentsAdapter, run: dict[str, Any], span: Any) 
         h.draft.set_extra("wardex.openai_agents.tool_call_id_source", source)
     else:
         # A run whose model calls the framework did not trace has nothing to match against: its
-        # loss was said at the run's entry, and is not a failed match.
+        # loss is said once for the run (`note_tracing_off`), and is not a failed match.
         h.note(Limitation.TOOL_CALL_ID_UNAVAILABLE_IN_PROCESS)
         if call is not None and call.models_untraced:
             ctx.count("tool_call_id_tracing_disabled")

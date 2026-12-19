@@ -678,6 +678,41 @@ def test_a_disabled_nested_run_inside_a_traced_one_loses_only_its_own_joins(
     assert counters.get(_P + "tracing_disabled_run_partial") == 1
 
 
+def test_a_traced_run_beside_a_disabled_one_is_not_read_as_the_disabled_runs_spans(
+    agents_env, scenario, wardex_log
+):
+    """Two runs gathered under one host trace, one of them with `tracing_disabled`. The traced
+    run's spans arrive in the very trace the disabled run was started under, and they are no
+    evidence about the disabled one: what that run lost is settled by its own call alone."""
+    scenario(lambda inp: _DONE)
+    quiet = Agent(name="quiet", instructions="q", model="gpt-4o-mini")
+    traced = Agent(name="traced", instructions="t", model="gpt-4o-mini")
+
+    async def go() -> None:
+        with trace("host"):
+            await asyncio.gather(
+                Runner.run(quiet, "hi", run_config=RunConfig(tracing_disabled=True)),
+                Runner.run(traced, "hi"),
+            )
+
+    _init()
+    try:
+        asyncio.run(go())
+        spans = _spans()
+    finally:
+        wardex.close()
+    agents = sorted(s.name for s in spans if s.name.startswith("invoke_agent"))
+    if _a_disabled_run_is_hidden_from_the_open_trace():
+        assert agents == ["invoke_agent traced"]
+        assert counters.get(_P + "tracing_disabled_run") == 1
+        assert counters.get(_P + "tracing_disabled_run_partial") == 0
+    else:
+        assert agents == ["invoke_agent quiet", "invoke_agent traced"]
+        assert counters.get(_P + "tracing_disabled_run") == 0
+        assert counters.get(_P + "tracing_disabled_run_partial") == 1
+    assert len(_warnings(wardex_log, "RunConfig(tracing_disabled=True)")) == 1
+
+
 def test_a_switch_cached_before_init_is_the_installs_notice_not_a_late_change(
     agents_env, wardex_log, switch_restored, monkeypatch
 ):

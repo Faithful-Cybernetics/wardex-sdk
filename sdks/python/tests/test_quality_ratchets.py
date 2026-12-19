@@ -480,7 +480,9 @@ _OVERSIZED_BUDGET = {
     # Lowered from 1588 when the span pieces its later span kinds share with it
     # (`_open_child`, the start instant, the error sentences) moved out to
     # `_openai_agents_kinds.py` beside those kinds, with the model call's join.
-    "_adapters/_openai_agents.py": 1465,
+    # Lowered from 1465 when the install's tracing-off notice moved to
+    # `_openai_agents_entry.py`, beside the lines said of a run whose tracing is off.
+    "_adapters/_openai_agents.py": 1461,
     "_client.py": 1564,
     # Lowered from 1305 when the four site enums moved to `_context_vocab.py`, paying for the
     # unit exit that drops its own close at the recursion limit.
