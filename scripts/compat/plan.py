@@ -679,19 +679,40 @@ def plan_combination(tops: dict[str, dict]) -> dict:
     return {"points": points, "covered": covered, "problems": problems}
 
 
-def plan_neighbour(tops: dict[str, dict]) -> dict:
-    """An adapter's newest tested release with another instrumentation library installed,
-    checked by the driver that compares the tree alone and beside it."""
+def plan_neighbour(tops: dict[str, dict], facts: dict, cutoff: str) -> dict:
+    """An adapter's newest tested release with the newest release of another
+    instrumentation library installed, checked by the driver that compares the tree alone
+    and beside it.
+
+    The library is required at that release exactly. Where it cannot be installed beside
+    the framework, the point says so; it never runs an older release in its place."""
     points, covered, problems = [], [], []
     for name, declared in manifest.NEIGHBOURS.items():
-        adapter = declared["adapter"]
+        adapter, library = declared["adapter"], declared["distribution"]
         if adapter not in tops:
             problems.append(f"{name}: no newest tested point for {adapter}")
+            continue
+        listed = facts.get("pypi", {}).get(library)
+        if listed is None:
+            problems.append(f"{name}: the releases of {library} could not be read")
+            continue
+        python = tops[adapter]["python"]
+        newest = max(
+            (
+                version
+                for version, release in _finals(listed, cutoff).items()
+                if admits(release["requires_python"], python)
+            ),
+            key=vkey,
+            default=None,
+        )
+        if newest is None:
+            problems.append(f"{name}: no release of {library} installs on Python {python}")
             continue
         spec = manifest.ADAPTERS[adapter]
         beside = {
             **spec,
-            "requires": (*spec["requires"], *declared["requires"]),
+            "requires": (*spec["requires"], f"{library}=={newest}", *declared["requires"]),
             "optional": (),
             "tests": (),
         }
@@ -975,7 +996,7 @@ def build_plan(
     # and so does a plan made without what the rules read from outside (`facts` is None).
     rules = {
         "combination": lambda: plan_combination(tops),
-        "neighbour": lambda: plan_neighbour(tops),
+        "neighbour": lambda: plan_neighbour(tops, facts or {}, cutoff),
         "prerelease": lambda: plan_prerelease(measured, adapters, releases, cutoff),
         "cli": lambda: plan_cli(tops, facts or {}, cutoff),
         "hermes": lambda: plan_hermes(facts or {}, cutoff),
@@ -1060,11 +1081,19 @@ def fetch_head(repository: str) -> str:
 
 
 def fetch_facts(cadence: str) -> dict:
-    """What the rules of the kinds due read from outside PyPI. Never raises: a source that
-    cannot be read is left out, and the rule that needed it says so."""
-    facts: dict = {"npm": {}, "github_releases": {}, "heads": {}}
+    """What the rules of the kinds due read from outside, beyond the releases of the
+    frameworks. Never raises: a source that cannot be read is left out, and the rule that
+    needed it says so."""
+    facts: dict = {"npm": {}, "github_releases": {}, "heads": {}, "pypi": {}}
     wanted = kinds.due(cadence)
     failed = (OSError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError)
+    if "neighbour" in wanted:
+        for declared in manifest.NEIGHBOURS.values():
+            try:
+                library = declared["distribution"]
+                facts["pypi"][library] = fetch_releases(library)
+            except failed:
+                pass
     if "cli" in wanted:
         for declared in manifest.CLI.values():
             if "npm" in declared:
