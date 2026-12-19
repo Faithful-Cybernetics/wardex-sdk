@@ -46,7 +46,15 @@ def _texts(root: Path) -> dict[str, str]:
 
 
 def _a_row_with_two_lines(root: Path) -> dict:
-    return next(row for row in claim.table(root).values() if len(row["minors"]) > 1)
+    """A row of two tested lines that the README also installs by a pin, so one row
+    exercises the version phrase and the install line together. Not every row with two
+    lines has an install line in the README."""
+    readme = (root / claim.README).read_text(encoding="utf-8")
+    return next(
+        row
+        for row in claim.table(root).values()
+        if len(row["minors"]) > 1 and claim._pin(row["distribution"]).search(readme)
+    )
 
 
 def _line_after(row: dict) -> str:
