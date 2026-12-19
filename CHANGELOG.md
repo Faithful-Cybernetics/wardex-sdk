@@ -35,6 +35,15 @@ All notable changes to this project are documented here. The format follows
   run joined the open trace (0.22 and 0.23). There the line is now said when
   the run's first span arrives, not when the run starts.
 
+- **The Rust core in the wheel is built with `serde_json` 1.0.157.** The
+  1.0.154 that 0.7.0b1 ships has three advisories (RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650, RUSTSEC-2026-0659). One of them says a JSON text nested
+  through one of `serde_json`'s private keys can use far more stack than its
+  depth limit allows, and wardex parses lines it captures (MCP messages, CLI
+  event streams) into that type. No such input was seen to reach wardex.
+  `serde`, `serde_core`, `serde_derive` and `pin-project-lite` move off
+  releases their authors withdrew.
+
 ### Changed
 
 - **The repository moved to `Faithful-Cybernetics/wardex-sdk`.** Links in the
