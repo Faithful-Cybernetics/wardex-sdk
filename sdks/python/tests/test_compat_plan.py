@@ -26,7 +26,7 @@ sys.path.insert(0, str(_REPO / "scripts"))
 sys.path.insert(0, str(_REPO / "scripts" / "compat" / "pytest_plugins"))
 
 import compat_widen  # noqa: E402
-from compat import kinds, manifest, model, plan  # noqa: E402
+from compat import claim, kinds, manifest, model, plan, render  # noqa: E402
 from compat import point as point_runner  # noqa: E402
 
 _TESTS = Path(__file__).parent
@@ -931,8 +931,14 @@ def _jobs(workflow: str) -> dict[str, str]:
 
 
 def test_the_upstream_the_workflows_name_is_the_repository_the_package_names():
+    """The repository's name is written in four places. A move that misses the workflows
+    starts nothing on the schedule and says nothing; one that misses the others prints
+    links to the old address."""
     urls = (_REPO / "sdks/python/pyproject.toml").read_text(encoding="utf-8")
-    assert 'Repository = "https://github.com/Faithful-Cybernetics/wardex-sdk"' in urls
+    (name,) = re.findall(r'^Repository = "https://github\.com/(.+)"$', urls, flags=re.M)
+    assert f"github.repository == '{name}'" == _UPSTREAM
+    assert f"https://github.com/{name}" == render.REPO_URL
+    assert claim._RECORDS.startswith(f"{name}/")
 
 
 def test_a_fork_starts_no_scheduled_run_and_writes_no_issue_or_record():
