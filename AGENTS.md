@@ -190,7 +190,8 @@ kinds are checked by a driver instead of a test suite: a script under
 the verdict the script writes. Each runs by hand with one command; its first
 lines say which. None uses a key or leaves the machine it runs on. A driver
 that ends without a verdict is a failure of the run itself, and the health
-issue quotes what it died of: the exception and the place that raised it.
+issue and the run's summary quote what it died of: the exception and the
+place that raised it.
 
 A `neighbour` point requires the newest release of the other library by its
 number, read from PyPI when the plan is made. Required by name alone, that
