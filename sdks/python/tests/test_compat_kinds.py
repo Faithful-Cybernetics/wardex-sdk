@@ -678,6 +678,60 @@ def test_a_driver_that_leaves_no_verdict_it_can_stand_behind_is_the_harnesss_own
     assert runner.result["outcome"] is None
 
 
+@pytest.mark.parametrize(
+    ("script", "said", "place"),
+    [
+        (
+            "import a_module_nobody_installed\n",
+            "ModuleNotFoundError: No module named ?a_module_nobody_installed?",
+            "tests/e2e_hermes_tag.py:1 in <module>",
+        ),
+        (
+            "def turn_on():\n    raise ValueError('no ' * 900)\n\n\nturn_on()\n",
+            "ValueError: no no no",
+            "tests/e2e_hermes_tag.py:2 in turn_on",
+        ),
+        ("raise SystemExit('nothing to run here')\n", "nothing to run here", ""),
+        ("import sys\n\nsys.exit(1)\n", "it printed nothing", ""),
+        ("import os\n\nos._exit(7)\n", "exit 7: it printed nothing", ""),
+        ("print('all done')\n", "exit 0: it left no verdict that can be read", ""),
+    ],
+    ids=["import-error", "long-message", "exit-with-words", "silent", "odd-exit", "no-verdict"],
+)
+def test_a_driver_that_dies_says_why_in_the_record_and_on_the_health_issue(
+    tmp_path, script, said, place
+):
+    """The driver is a real script run for real, and its last words are followed through
+    the result and the report: what a person reads on the issue names the exception and
+    where it was raised, whole, whatever the length of the message before it."""
+    made = _plan()
+    point = _of(made, "hermes")["hermes--claim_top"]
+    tree = tmp_path / "tree"
+    driver = tree / "sdks/python/tests" / point["check"]["driver"]
+    driver.parent.mkdir(parents=True)
+    driver.write_text(script, "utf-8")
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "wardex_sdk-0.0.0-py3-none-any.whl").write_bytes(b"not a wheel")
+    (tmp_path / "plan.json").write_text(json.dumps({"cutoff": _CUTOFF, "points": [point]}), "utf-8")
+    out = tmp_path / "results" / f"compat-point-{point['key']}"
+    point_runner.main(
+        ["--plan", str(tmp_path / "plan.json"), "--key", point["key"]]
+        + ["--wheel-dir", str(tmp_path / "dist"), "--work", str(tmp_path / "work")]
+        + ["--out", str(out), "--tests-tree", str(tree)]
+    )
+    assert json.loads((out / "result.json").read_text("utf-8"))["outcome"] == "harness_error"
+
+    results = report.load_results(made, tmp_path / "results")
+    (line,) = [
+        line
+        for line in report.health_issue(made, results, {}, _RUN)["body"].splitlines()
+        if f"`{point['key']}`" in line
+    ]
+    (record,) = [r for r in report.records(made, results, _RUN) if r["key"] == point["key"]]
+    for text in (line, record["note"]):
+        assert said in text and place in text, text
+
+
 def test_a_driver_that_runs_out_of_time_is_a_failure_with_no_second_run(tmp_path, monkeypatch):
     point = _of(_plan(), "hermes")["hermes--claim_top"]
     runner, _, calls = _driven(tmp_path, monkeypatch, point, code=124, verdict={"ok": True})

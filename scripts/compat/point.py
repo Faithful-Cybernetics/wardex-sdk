@@ -61,6 +61,7 @@ _NO_SOLUTION = ("No solution found", "not satisfiable", "requirements are unsati
 _NO_PACKAGE = ("E404", "ETARGET", "No matching version", "notarget")
 #: A driver's exit code for "what I was to run could not be fetched or built".
 DRIVER_NOT_PREPARED = 3
+_FRAME = re.compile(r'\s*File "(?P<file>[^"]+)", line (?P<line>\d+)(?:, in (?P<where>.+))?')
 
 
 def run(cmd: list[str], *, cwd: Path | None = None, env: dict | None = None, timeout: int = 900):
@@ -83,6 +84,32 @@ def run(cmd: list[str], *, cwd: Path | None = None, env: dict | None = None, tim
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def last_words(output: str, limit: int = 240) -> str:
+    """What a program that died printed last, as one line the report prints whole.
+
+    The report keeps the first 300 characters of what a broken harness said, after the
+    words that name the failure. The tail of a traceback cut to fit there loses its end,
+    which is the exception. So of a traceback this keeps the exception, then the place
+    that raised it, and cuts the exception's message when the two do not fit.
+    """
+    lines = [line for line in output.splitlines() if line.strip()]
+    if not lines:
+        return "it printed nothing"
+    frames = [index for index, line in enumerate(lines) if _FRAME.fullmatch(line)]
+    # Under a frame come its source line and the marks beneath it, indented; the first
+    # line after them that is not indented starts the exception.
+    after = range(frames[-1] + 1, len(lines)) if frames else ()
+    said = next((index for index in after if not lines[index][0].isspace()), None)
+    if said is None:
+        return " ".join(lines[-1].split())[:limit]
+    frame = _FRAME.fullmatch(lines[frames[-1]])
+    path = frame["file"].replace("\\", "/")
+    short = path.rpartition("site-packages/")[2] if "site-packages/" in path else path
+    place = f"{'/'.join(short.split('/')[-2:])}:{frame['line']}"
+    place = f" (raised at {place}{' in ' + frame['where'] if frame['where'] else ''})"[:100]
+    return " ".join(" ".join(lines[said:]).split())[: limit - len(place)] + place
 
 
 def python_of(venv: Path) -> Path:
@@ -553,7 +580,8 @@ class Point:
         limit = int(max(60, min(self.check["suite_timeout_s"], self._left() - 60)))
         code, out, err = run(cmd, cwd=self.work, env=env, timeout=limit)
         print(out[-6000:], flush=True)
-        if code not in (0, 1):
+        if code != 0:
+            # Exit 1 is also how a script ends when it raises: its traceback is here.
             print(err[-3000:], flush=True)
         said: dict = {}
         if verdict.is_file() and code != 124:
@@ -588,7 +616,7 @@ class Point:
             "failed_ids": sorted(set(failed))[:50],
             "skipped_ids": [],
             "said": bool(said),
-            "detail": (err or out)[-600:] if code not in (0, 1) else "",
+            "detail": (err or out) if code != 0 else "",
         }
 
     def _driven(self, venv: Path) -> None:
@@ -609,11 +637,17 @@ class Point:
             result["outcome"] = "pass"
             return
         if first["exit_code"] == DRIVER_NOT_PREPARED:
-            result["install"] = {"outcome": "install_network", "detail": detail}
+            result["install"] = {"outcome": "install_network", "detail": detail[-600:]}
             result["outcome"] = "install_network"
             return
         if first["exit_code"] not in (1, 124) or (first["exit_code"] == 1 and not first["said"]):
-            raise RuntimeError(f"the driver ended with exit {first['exit_code']}: {detail[-300:]}")
+            if first["exit_code"] != 0:
+                why = last_words(detail)
+            elif first["said"]:
+                why = "its verdict does not hold as a pass"
+            else:
+                why = "it left no verdict that can be read"
+            raise RuntimeError(f"the driver ended with exit {first['exit_code']}: {why}")
         if first["exit_code"] == 1 and self._left() > first["seconds"] * 1.5 + 120:
             second = self.drive(venv, "rerun")
             result["rerun"] = {"passed": second["ok"]}
