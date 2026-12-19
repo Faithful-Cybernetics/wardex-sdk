@@ -24,6 +24,7 @@ import pytest
 
 import wardex_sdk as wardex
 from wardex_sdk import AdapterName, AdapterState
+from wardex_sdk._adapters._measured import MEASURED, spelled
 from wardex_sdk._assembly import _ledger, guard
 from wardex_sdk._assembly._ledger import REASONS, DropReason, DropUnit
 from wardex_sdk._diagnostics import AdapterStatus, Diagnostics, Loss
@@ -212,7 +213,8 @@ def test_an_untested_framework_release_fails_the_test_that_installed_it(run):
     out = result.stdout.str()
     assert "wardex could not say it recorded everything during this test" in out
     assert "openai-agents 0.99.0" in out
-    assert "Pin openai-agents to a tested release (0.22.x, 0.23.x)" in out
+    tested = spelled(MEASURED[AdapterName.OPENAI_AGENTS][0])
+    assert f"Pin openai-agents to a tested release ({tested})" in out
     assert "--wardex-strict-allow=untested_framework_version" in out
 
 

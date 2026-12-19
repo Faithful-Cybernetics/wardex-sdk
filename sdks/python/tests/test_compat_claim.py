@@ -227,9 +227,10 @@ def test_a_line_that_would_leave_a_hole_or_reach_under_a_stated_start_is_refused
     """One pin cannot leave a release line out of its middle, so the install line would
     admit releases the table does not claim. And a range that starts inside its lowest
     line starts there because what lies below does not pass."""
+    skipped = _line_after(_row(tree, "openai-agents"))
     with pytest.raises(SystemExit) as hole:
-        claim.main(["widen", "openai-agents", "0.25"], root=tree)
-    assert "leaves 0.24.x between the tested lines" in str(hole.value)
+        claim.main(["widen", "openai-agents", _line_after({"minors": (skipped,)})], root=tree)
+    assert f"leaves {skipped}.x between the tested lines" in str(hole.value)
     with pytest.raises(SystemExit) as under:
         claim.main(["widen", "pydantic-ai-slim", "1"], root=tree)
     assert "is tested from 2.54 on; 1.x lies below that" in str(under.value)
@@ -258,7 +259,7 @@ def test_an_install_line_with_extras_is_held_to_the_table_like_any_other(tree):
 def test_releases_listed_as_bad_are_kept_in_order_and_once(tree):
     row = _a_row_with_two_lines(tree)
     dist = row["distribution"]
-    low, high = sorted(row["minors"], key=claim._vkey)
+    low, *_, high = sorted(row["minors"], key=claim._vkey)
     for version in (f"{high}.1", f"{low}.9", f"{low}.10"):
         assert claim.main(["bad", dist, version], root=tree) == 0
     assert _row(tree, dist)["known_bad"] == (f"{low}.9", f"{low}.10", f"{high}.1")
@@ -267,19 +268,20 @@ def test_releases_listed_as_bad_are_kept_in_order_and_once(tree):
 
 
 def test_taking_a_line_out_of_the_middle_is_refused_like_adding_one_past_a_gap(tree):
-    assert claim.main(["widen", "openai-agents", "0.24"], root=tree) == 0
+    added = _line_after(_row(tree, "openai-agents"))
+    assert claim.main(["widen", "openai-agents", added], root=tree) == 0
     before = _texts(tree)
     with pytest.raises(SystemExit) as hole:
         claim.main(["narrow", "openai-agents", "--drop", "0.23"], root=tree)
     assert "leaves 0.23.x between the tested lines" in str(hole.value) and _texts(tree) == before
-    assert claim.main(["narrow", "openai-agents", "--drop", "0.24"], root=tree) == 0
+    assert claim.main(["narrow", "openai-agents", "--drop", added], root=tree) == 0
     assert claim.main(["narrow", "openai-agents", "--drop", "0.22"], root=tree) == 0
 
 
 def test_a_table_someone_left_a_hole_in_is_drift(tree):
     path = tree / claim.MEASURED
     text = path.read_text(encoding="utf-8")
-    holed = text.replace('("0.22", "0.23")', '("0.22", "0.24")')
+    holed = text.replace('("0.22", "0.23", "0.24"', '("0.22", "0.24"')
     assert holed != text
     path.write_text(holed, encoding="utf-8")
     assert any("skips 0.23.x between its tested lines" in line for line in claim.drift(tree))

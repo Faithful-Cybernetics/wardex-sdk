@@ -189,7 +189,7 @@ short `gpt-4o-mini` calls against your OpenAI key.
 ```bash
 git clone https://github.com/Faithful-Cybernetics/wardex-sdk && cd wardex-sdk
 python3 -m venv .venv-quickstart && source .venv-quickstart/bin/activate
-pip install "wardex-sdk>=0.6.0b1" "openai-agents>=0.22,<0.24"
+pip install "wardex-sdk>=0.6.0b1" "openai-agents>=0.22,<0.29"
 export OPENAI_API_KEY=sk-...                             # the framework's own requirement
 export WARDEX_ENDPOINT=http://127.0.0.1:6006/v1/traces   # a local Phoenix
 python examples/openai_agents_quickstart.py
@@ -208,7 +208,7 @@ tree.
 
 | Framework | What becomes a span |
 |---|---|
-| OpenAI Agents SDK (tested on `openai-agents` 0.22.x, 0.23.x) | each run, agent, function tool, handoff and guardrail; model calls read from the wire |
+| OpenAI Agents SDK (tested on `openai-agents` 0.22.x, 0.23.x, 0.24.x, 0.25.x, 0.26.x, 0.27.x, 0.28.x) | each run, agent, function tool, handoff and guardrail; model calls read from the wire |
 | LangGraph (tested on `langgraph` 1.2.x) | each graph run, node and `ToolNode` tool call, including subgraphs and the functional API |
 | Pydantic AI (tested on `pydantic-ai-slim` 2.x from 2.54) | each agent run, model call and tool call, read from pydantic-ai's own OpenTelemetry spans; the model call's messages and token usage come from the wire |
 | Claude Agent SDK (tested on `claude-agent-sdk` 0.2.x) | agent turns and model calls, with tool calls correlated |
@@ -228,7 +228,7 @@ what was run, with versions, dates and failing tests by name.
 <!-- compat-table: written by `python3 scripts/compat/claim.py sync`; do not edit by hand -->
 | Framework | Tested on | What a pass proves | Today, on wardex 0.7.0b1 |
 |---|---|---|---|
-| OpenAI Agents SDK | `openai-agents` 0.22.x, 0.23.x | the framework itself runs | [![OpenAI Agents SDK on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/openai_agents.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#openai-agents) |
+| OpenAI Agents SDK | `openai-agents` 0.22.x, 0.23.x, 0.24.x, 0.25.x, 0.26.x, 0.27.x, 0.28.x | the framework itself runs | [![OpenAI Agents SDK on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/openai_agents.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#openai-agents) |
 | LangGraph | `langgraph` 1.2.x; `langgraph-prebuilt` 1.1.x | the framework itself runs | [![LangGraph on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/langgraph.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#langgraph) |
 | Claude Agent SDK | `claude-agent-sdk` 0.2.x | its Python package runs, on recorded output of the CLI it drives | [![Claude Agent SDK on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/anthropic_agent_sdk.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#claude-agent-sdk) |
 | Pydantic AI | `pydantic-ai-slim` 2.x from 2.54 | the framework itself runs | [![Pydantic AI on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/pydantic_ai.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#pydantic-ai) |
@@ -255,6 +255,14 @@ version it found and whether that version was tested, at any time:
 for adapter in wardex.diagnostics().adapters:
     print(adapter.name, adapter.state.value, adapter.version, adapter.measured)
 ```
+
+Inside a tested range the tree is the one the installed release builds, and
+releases differ. On `openai-agents` 0.24 and later, a run started with
+`RunConfig(tracing_disabled=True)` inside an open trace leaves only its LLM
+calls, where 0.22 and 0.23 also record its agents and function tools, and a
+tool approved for a resumed run is under the resumed agent, where it was
+under the run. On 0.25 and later, a streamed run whose input guardrail trips
+before the model's stream opens makes no model call, so wardex records none.
 
 wardex never raises into your application, so what it misses (spans a full
 buffer evicted, an adapter that did not install or runs on an untested
