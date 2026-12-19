@@ -229,6 +229,11 @@ _DROPPED: dict[Role, frozenset[str]] = {
             "pydantic_ai.variable_instructions",
             "pydantic_ai.workspace.provider",
             "pydantic_ai.workspace.id",
+            # From 2.83: the run's capability and toolset configuration, each one
+            # JSON string that grows with the agent's setup. Configuration, not
+            # what the run did, and too large for an extra.
+            "pydantic_ai.capabilities",
+            "pydantic_ai.toolsets",
         }
     ),
     "chat": frozenset(
@@ -241,6 +246,9 @@ _DROPPED: dict[Role, frozenset[str]] = {
             "gen_ai.system_instructions",
             "gen_ai.tool.definitions",
             "model_request_parameters",
+            # From 2.83: the ids of the capabilities active for this request, a
+            # list. An extra takes a scalar, and the run names its capabilities.
+            "pydantic_ai.active_capabilities",
         }
     ),
     "tool": frozenset({"gen_ai.operation.name", *_BAGGAGE, "pydantic_ai.tool.deferral.metadata"}),
