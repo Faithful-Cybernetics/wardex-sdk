@@ -746,15 +746,31 @@ def test_a_driver_that_leaves_no_verdict_it_can_stand_behind_is_the_harnesss_own
         ("import sys\n\nsys.exit(1)\n", "it printed nothing", ""),
         ("import os\n\nos._exit(7)\n", "exit 7: it printed nothing", ""),
         ("print('all done')\n", "exit 0: it left no verdict that can be read", ""),
+        (
+            "import sys\nfrom pathlib import Path\n\n"
+            "Path(sys.argv[sys.argv.index('--out') + 1]).write_text('{\"ok\": false}')\n",
+            "exit 0: its verdict does not hold as a pass",
+            "",
+        ),
     ],
-    ids=["import-error", "long-message", "exit-with-words", "silent", "odd-exit", "no-verdict"],
+    ids=[
+        "import-error",
+        "long-message",
+        "exit-with-words",
+        "silent",
+        "odd-exit",
+        "no-verdict",
+        "verdict-not-ok",
+    ],
 )
-def test_a_driver_that_dies_says_why_in_the_record_and_on_the_health_issue(
+def test_a_driver_that_dies_says_why_in_the_record_the_health_issue_and_the_summary(
     tmp_path, script, said, place
 ):
     """The driver is a real script run for real, and its last words are followed through
-    the result and the report: what a person reads on the issue names the exception and
-    where it was raised, whole, whatever the length of the message before it."""
+    the result and the report: what a person reads names the exception and where it was
+    raised, whole, whatever the length of the message before it. The summary says it too,
+    because a run on a branch writes no issue. A driver that died named no failure, so
+    none is listed as if it had."""
     made = _plan()
     point = _of(made, "hermes")["hermes--claim_top"]
     tree = tmp_path / "tree"
@@ -779,8 +795,10 @@ def test_a_driver_that_dies_says_why_in_the_record_and_on_the_health_issue(
         if f"`{point['key']}`" in line
     ]
     (record,) = [r for r in report.records(made, results, _RUN) if r["key"] == point["key"]]
-    for text in (line, record["note"]):
+    page = report.summary(made, results, [], [])
+    for text in (line, record["note"], page):
         assert said in text and place in text, text
+    assert record["tests"]["failed_ids"] == [] and "Failing on" not in page
 
 
 def test_a_driver_that_runs_out_of_time_is_a_failure_with_no_second_run(tmp_path, monkeypatch):
