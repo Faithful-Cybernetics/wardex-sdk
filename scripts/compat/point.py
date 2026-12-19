@@ -61,6 +61,9 @@ _NO_SOLUTION = ("No solution found", "not satisfiable", "requirements are unsati
 _NO_PACKAGE = ("E404", "ETARGET", "No matching version", "notarget")
 #: A driver's exit code for "what I was to run could not be fetched or built".
 DRIVER_NOT_PREPARED = 3
+#: How much of what a dead program printed last is kept. The report prints 300 characters
+#: of what a broken harness said, and the words that name the failure come before these.
+LAST_WORDS = 240
 _FRAME = re.compile(r'\s*File "(?P<file>[^"]+)", line (?P<line>\d+)(?:, in (?P<where>.+))?')
 
 
@@ -86,13 +89,12 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def last_words(output: str, limit: int = 240) -> str:
-    """What a program that died printed last, as one line the report prints whole.
+def last_words(output: str) -> str:
+    """What a program that died printed last, on one line the report prints whole.
 
-    The report keeps the first 300 characters of what a broken harness said, after the
-    words that name the failure. The tail of a traceback cut to fit there loses its end,
-    which is the exception. So of a traceback this keeps the exception, then the place
-    that raised it, and cuts the exception's message when the two do not fit.
+    Of a traceback that is the exception and then the place that raised it. A traceback
+    ends with the exception, so its tail cut to length would lose that; here the
+    exception's message is what gets cut when the two do not fit.
     """
     lines = [line for line in output.splitlines() if line.strip()]
     if not lines:
@@ -103,13 +105,13 @@ def last_words(output: str, limit: int = 240) -> str:
     after = range(frames[-1] + 1, len(lines)) if frames else ()
     said = next((index for index in after if not lines[index][0].isspace()), None)
     if said is None:
-        return " ".join(lines[-1].split())[:limit]
+        return " ".join(lines[-1].split())[:LAST_WORDS]
     frame = _FRAME.fullmatch(lines[frames[-1]])
     path = frame["file"].replace("\\", "/")
     short = path.rpartition("site-packages/")[2] if "site-packages/" in path else path
     place = f"{'/'.join(short.split('/')[-2:])}:{frame['line']}"
     place = f" (raised at {place}{' in ' + frame['where'] if frame['where'] else ''})"[:100]
-    return " ".join(" ".join(lines[said:]).split())[: limit - len(place)] + place
+    return " ".join(" ".join(lines[said:]).split())[: LAST_WORDS - len(place)] + place
 
 
 def python_of(venv: Path) -> Path:
@@ -600,7 +602,7 @@ class Point:
         held = (said.get("checks") or {}).get("held") if isinstance(said.get("checks"), dict) else 0
         held = held if isinstance(held, int) and not isinstance(held, bool) and held > 0 else 0
         ok = code == 0 and said.get("ok") is True and not failed
-        if code == 1 and not failed:
+        if code == 1 and said and not failed:
             failed = [f"{self.check['driver']}: it ended with a failure it did not name"]
         tag_note = f"driver-{tag}"
         print(f"{tag_note}: exit {code}, ok {ok}", flush=True)

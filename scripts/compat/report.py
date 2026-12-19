@@ -1574,6 +1574,14 @@ def adapter_issue(
     }
 
 
+def _unusable(result: dict) -> str:
+    """What is said of a point that left no usable result: its key, and why in its own
+    words when it left any."""
+    detail = result.get("harness_error") or result.get("note") or ""
+    said = f" It said: {code(detail, 300)}" if detail else ""
+    return f"{code(result['key'])} left no usable result.{said}"
+
+
 def health_issue(plan: dict, results: dict[str, dict], state: dict, run: dict) -> dict:
     """What the one issue about the run itself should say."""
     todo, marks = [], []
@@ -1591,9 +1599,7 @@ def health_issue(plan: dict, results: dict[str, dict], state: dict, run: dict) -
         outcome = result["outcome"]
         streak = state.get("points", {}).get(key, {}).get("not_ours_days", 0)
         if outcome in ("no_result", "harness_error"):
-            detail = result.get("harness_error") or result.get("note") or ""
-            said = f" It said: {code(detail, 300)}" if detail else ""
-            todo.append(f"{code(key)} left no usable result.{said}")
+            todo.append(_unusable(result))
         elif outcome == "test_deps_unresolvable":
             todo.append(
                 f"{code(key)}: {code(_version(result))} installs on its own, but not beside what "
@@ -1866,6 +1872,10 @@ def summary(plan: dict, results: dict[str, dict], reasons: list[str], actions: l
             if nodes:
                 lines += ["", f"Failing on {code(_version(result))}:"]
                 lines += [f"- {code(node, 300)}" for node in nodes[:40]]
+            if result["outcome"] in ("no_result", "harness_error"):
+                # Only a run on the default branch writes the health issue. A run on a
+                # branch or in a fork has this page alone to say why.
+                lines += ["", _unusable(result)]
     lines += ["", "### Issue actions", ""]
     lines += [f"- {clean(action)}" for action in actions] or ["- none"]
     return "\n".join(lines) + "\n"
