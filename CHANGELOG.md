@@ -68,6 +68,14 @@ All notable changes to this project are documented here. The format follows
   a resumed run is under the resumed agent, not under the run, and from 0.25
   a streamed run whose input guardrail trips before the model's stream opens
   makes no model call, so there is none to record.
+- **The LangGraph adapter is tested on `langgraph` 1.3.x as well as 1.2.x,
+  and on `langgraph-prebuilt` 1.2.x as well as 1.1.x.** On those releases
+  `init()` no longer says the release is untested, and
+  `wardex.diagnostics()` reports the adapter `measured=True`. The adapter
+  itself is unchanged. Its suite passes as it is on every release from 1.3.0
+  to 1.3.5, each with the `langgraph-prebuilt` line it requires (1.1.x up to
+  1.3.4, 1.2.x from 1.3.5 on). `langgraph` 1.3 needs Python 3.11 or later,
+  so on Python 3.10 the tested line is still 1.2.x.
 
 ## [0.7.0b1] - 2026-11-25
 
