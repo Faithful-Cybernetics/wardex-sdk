@@ -920,7 +920,7 @@ def test_the_schedule_in_the_workflow_is_the_table_of_cadences():
 
 # --- a fork that inherits the workflows -----------------------------------------
 
-_UPSTREAM = "github.repository == 'wardex-labs/wardex-sdk'"
+_UPSTREAM = "github.repository == 'Faithful-Cybernetics/wardex-sdk'"
 
 
 def _jobs(workflow: str) -> dict[str, str]:
@@ -932,7 +932,7 @@ def _jobs(workflow: str) -> dict[str, str]:
 
 def test_the_upstream_the_workflows_name_is_the_repository_the_package_names():
     urls = (_REPO / "sdks/python/pyproject.toml").read_text(encoding="utf-8")
-    assert 'Repository = "https://github.com/wardex-labs/wardex-sdk"' in urls
+    assert 'Repository = "https://github.com/Faithful-Cybernetics/wardex-sdk"' in urls
 
 
 def test_a_fork_starts_no_scheduled_run_and_writes_no_issue_or_record():

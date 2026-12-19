@@ -40,7 +40,7 @@ MAIN = "main"
 #: published release the run has not run. It says whose result the cell is and nothing
 #: about PyPI: a run that could not read the index did not learn that a release is missing.
 FROM_MAIN = "from main"
-REPO_URL = "https://github.com/wardex-labs/wardex-sdk"
+REPO_URL = "https://github.com/Faithful-Cybernetics/wardex-sdk"
 RECORDS_BRANCH = "compat-results"
 
 # Forty characters at most: what a title and a link print of a version.

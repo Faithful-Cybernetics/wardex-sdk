@@ -15,8 +15,21 @@ All notable changes to this project are documented here. The format follows
   page of a release on PyPI shows that release. Each cell links to the full
   list of what was run, with versions, dates and failing tests by name.
 
+### Fixed
+
+- **`pydantic-ai-slim` 2.83 no longer reads as schema drift.** 2.83 writes
+  three new attributes on its spans: the run's capability and toolset
+  configuration, and the capabilities active for each model request. The
+  adapter counted each as `adapters.pydantic_ai.unknown_attribute`, the
+  counter that says pydantic-ai changed its spans. They are now known and not
+  copied: they describe how the agent is set up, not what the run did. What
+  was recorded did not change.
+
 ### Changed
 
+- **The repository moved to `Faithful-Cybernetics/wardex-sdk`.** Links in the
+  README and the package's project URLs point there. The old address
+  redirects.
 - **The Pydantic AI adapter is tested on `pydantic-ai-slim` 2.54 and later,
   not on all of 2.x.** Its suite fails on 2.0 through 2.53: a run cancelled
   while its model call waits on a request hook records no `chat` span there.
