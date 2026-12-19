@@ -2192,7 +2192,8 @@ def _cli_attempts(events: list[dict], posts: list[dict], answers: dict) -> list[
             post, worker = next(it), worker + 1
             status = answers.get(post["seq"], {}).get("status")
             status = status if isinstance(status, int) else None
-            name = f"Thread-{worker} (<lambda>)"
+            # A model worker's name in a library recording of Hermes v1.0.7 (`<lambda>` on v0.23.3).
+            name = f"Thread-{worker} (_run)"
             held = {
                 "rseq": None,
                 "kind": "http",
@@ -2259,6 +2260,10 @@ def _thread_plan(events, loop_of, child_copier, frame_owner, root, title) -> lis
             copier, role = frame_owner[frames[-1]], "model_worker"
         elif rec["kind"] == "hook" and rec["name"] == "subagent_stop":
             copier, role = frame_owner[frames[-1]], "delegate_stop"
+        elif rec["kind"] == "hook" and "session_id" not in (rec.get("payload") or {}):
+            # A hook of no session, on a thread of the gateway's own: the kanban tick that the
+            # gateway can fire while a `hermes -z` turn runs.
+            copier, role = root, "outside_turn"
         else:
             copier, role = (
                 loop_of.get((rec.get("payload") or {}).get("session_id"), root),

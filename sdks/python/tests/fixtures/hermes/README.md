@@ -6,12 +6,14 @@ which context and which payload fields. `tests/_hermes_replay.py` plays a file b
 plugin host (`tests/_hermes_fake.py`), so the adapter's tests run against the thread and context
 structure of a real Hermes without installing it.
 
-- Hermes version: `v0.23.3` (commit `caafe53`), with a local OpenAI-compatible fake model server.
+- Hermes version: `v1.0.7` (commit `364f658`), with a local OpenAI-compatible fake model server.
+  `failed_turn_no_end` alone is kept from `v0.23.3` (commit `caafe53`); each file's header names
+  the tag it was recorded from.
 - Format: JSON Lines, version 1. The header line carries `"format": "wardex.hermes.fixture"` and
   `"version": 1`, and the loader refuses any other version. The fields are described in the
   docstring of `tests/_hermes_replay.py`.
 - Mode: every file runs Hermes as a library (`run_conversation` called from a thread named
-  `lab-turn`), except `one_tool-cli`, which runs the `hermes chat` command line.
+  `lab-turn`), except `one_tool-cli`, which runs the `hermes -z` command line.
 
 | File | What the turn does |
 | --- | --- |
@@ -26,7 +28,23 @@ structure of a real Hermes without installing it.
 | `two_subagents` | `delegate_task` with two background children |
 | `auxiliary_title` | the title generator's auxiliary call on its own thread |
 | `interrupted` | a stream cut by an interrupt |
-| `failed_turn` | retries spent on 500s: the turn fails |
+| `failed_turn` | retries and the recovery ladder spent on 500s at Hermes's defaults (19 requests in 18 frames): the turn fails, and Hermes ends it with `failed` set |
+| `failed_turn_no_end` | the same on `v0.23.3`, run with one retry and no recovery ladder: the turn fails and Hermes sends no end |
+
+## What Hermes v1.0.7 delivers differently from v0.23.3
+
+Measured by recording both releases with the same `e2e_hermes_smoke.py --record`. In the hooks
+and middleware the adapter registers, and in the HTTP attempts, every file holds the same events
+on both releases, the order among concurrent threads aside, but one: in `failed_turn`, `v1.0.7`
+sends an `on_session_end` with `failed` set, where `v0.23.3` sends none. Around them:
+
+- `on_tool_start`, a new hook, fires on a hook thread inside each tool frame, after
+  `pre_tool_call`.
+- A model worker thread is named `Thread-N (_run)`, where `v0.23.3` names it
+  `Thread-N (<lambda>)`.
+
+On either release the gateway can fire `on_kanban_dispatch_tick`, a hook of no session, on a
+thread of its own while a `hermes -z` turn runs. `one_tool-cli` holds one.
 
 ## What was removed
 
@@ -61,8 +79,9 @@ Everything not listed was recorded.
   They follow the measured thread model (a model worker copies its frame's thread inside the
   frame, a tool worker copies the loop thread at submit, a child loop copies the tool worker right
   after its own `subagent_start`, the title thread copies the loop thread before the first
-  `llm_request`). Each thread's recorded `context`, the probe its first event saw, is what the
-  replay test checks these against.
+  `llm_request`). A thread that fired a hook of no session (role `outside_turn`) is placed as a
+  copy of the root thread right before its event. Each thread's recorded `context`, the probe
+  its first event saw, is what the replay test checks these against.
 - `raised` of an `llm_execution` exit that raised: the error's module and type. The recording
   kept only the exception's text; the type follows from it (Hermes's interrupt text is an
   `InterruptedError`, the provider's 500 an `openai.InternalServerError`, as `api_request_error`

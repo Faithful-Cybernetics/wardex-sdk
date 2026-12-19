@@ -54,6 +54,11 @@ def _turn(*kids: Tree, line: str = TURN) -> Tree:
     return (line, kids)
 
 
+def _failed_chat(attempts: int) -> Tree:
+    wires = ((f"{WIRE} | contextvar 1.0 | ERROR(500)", ()),) * attempts
+    return ("chat lab-model | unit_active 1.0 | ERROR(InternalServerError)", wires)
+
+
 _CHILD = (_chat(), _tool("read_file"), _chat())
 
 EXPECTED: dict[str, tuple[Tree, ...]] = {
@@ -114,12 +119,17 @@ EXPECTED: dict[str, tuple[Tree, ...]] = {
             line="invoke_agent hermes | trace_root 1.0 | UNSET | session_aborted",
         ),
     ),
+    # Hermes's defaults: 18 frames of one call, the first with a stream and its fallback.
     "failed_turn": (
         _turn(
-            (
-                "chat lab-model | unit_active 1.0 | ERROR(InternalServerError)",
-                ((f"{WIRE} | contextvar 1.0 | ERROR(500)", ()),) * 2,
-            ),
+            _failed_chat(2),
+            *[_failed_chat(1)] * 17,
+            line="invoke_agent hermes | trace_root 1.0 | ERROR(failed) | session_aborted",
+        ),
+    ),
+    "failed_turn_no_end": (
+        _turn(
+            _failed_chat(2),
             line="invoke_agent hermes | trace_root 1.0 | UNSET | session_aborted",
         ),
     ),
@@ -138,9 +148,10 @@ def test_every_recorded_fixture_has_an_expected_tree():
     assert sorted(EXPECTED) == sorted(SCENARIOS)
 
 
-# Hermes sends no end for a turn whose retries were spent: the quiet net closes it, shortened
-# here so the replay need not wait five minutes.
-_QUIET_NET = frozenset({"failed_turn"})
+# Hermes v0.23.3 sends no end for a turn whose retries were spent: the quiet net closes it,
+# shortened here so the replay need not wait five minutes. Hermes v1.0.7 ends such a turn
+# itself (`failed_turn`).
+_QUIET_NET = frozenset({"failed_turn_no_end"})
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
