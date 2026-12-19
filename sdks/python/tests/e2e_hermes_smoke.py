@@ -682,8 +682,10 @@ class Traces:
     """Distinct traces, MCP discovery left out.
 
     Hermes connects to its MCP servers before any turn exists, so `initialize`
-    and `tools/list` are trace roots of their own in every state. A
-    `tools/call` is still counted: an orphaned one must break the row.
+    and `tools/list` are trace roots of their own in every state. So is
+    `server/discover`, which Hermes v1.0 asks first and a server of the
+    handshake era refuses, as the echo server here does. A `tools/call` is
+    still counted: an orphaned one must break the row.
     """
 
     n: int
@@ -709,6 +711,10 @@ class Row:
     scenario: str
     expect: tuple[Any, ...]
     mode: str | None = None  # None: every mode the scenario runs in
+    #: (reply tag, status): the row holds only for a run whose model server log gives that reply
+    #: that status (`200`, an error status, or `"client_gone"`). Hermes releases differ in what
+    #: they do to a turn, and the record is checked against what this one did. None: every run.
+    when: tuple[str, Any] | None = None
 
 
 A = "wardex.hermes_agent."
@@ -1094,7 +1100,8 @@ ROWS: tuple[Row, ...] = (
         mode="library",
     ),
     Row(
-        # The CLI does not interrupt: Ctrl-C detaches it and the gateway finishes the turn.
+        # Ctrl-C detaches the CLI. The gateway of Hermes v0.23.3 then finishes the turn: the
+        # model server sent its whole answer.
         "Interrupted turn; abandoned tool worker",
         "interrupted",
         (
@@ -1103,6 +1110,29 @@ ROWS: tuple[Row, ...] = (
             Span(CHAT, parent=TURN, status="OK"),
         ),
         mode="cli",
+        when=("hold", 200),
+    ),
+    Row(
+        # The gateway of Hermes v1.0 stops a one-shot turn whose only client is gone: the model
+        # server saw the connection drop, and the turn ends as the library's interrupt ends it.
+        "Interrupted turn; abandoned tool worker",
+        "interrupted",
+        (
+            Traces(1),
+            Span(
+                TURN,
+                parent="",
+                status="UNSET",
+                markers=("session_aborted",),
+                attrs={
+                    A + "close_cause": "end_event",
+                    A + "exit_reason": "interrupted_during_api_call",
+                },
+            ),
+            Span(CHAT, parent=TURN, status="ERROR"),
+        ),
+        mode="cli",
+        when=("hold", "client_gone"),
     ),
     Row(
         "Subagents (delegate_task)",
@@ -1500,7 +1530,7 @@ def decode(body: bytes) -> list[dict[str, Any]]:
 # -- checks -----------------------------------------------------------------------------------
 
 _STATUS = {0: "UNSET", 1: "OK", 2: "ERROR"}
-_DISCOVERY = {"initialize", "tools/list"}
+_DISCOVERY = {"initialize", "server/discover", "tools/list"}
 #: Transport markers on almost every wire span; left out of the printed tree, never of a check.
 _QUIET = {"connect_timing_unavailable", "provider_inferred", "reassembled_from_stream"}
 
@@ -1894,7 +1924,8 @@ BOUNDED = set(
     "post_tool_call transform_terminal_output transform_tool_result transform_llm_output "
     "pre_llm_call post_llm_call pre_api_request post_api_request api_request_error "
     "pre_auxiliary_call post_auxiliary_call pre_verify on_session_start on_session_end "
-    "on_session_open post_gateway_admission pre_command post_compaction pre_tool_call".split()
+    "on_session_open post_gateway_admission pre_command post_compaction pre_tool_call "
+    "on_tool_start".split()
 )
 STREAM = {"on_stream_start", "on_stream_delta", "on_stream_end"}
 ORDER = (
@@ -2434,6 +2465,7 @@ def run(
         seen["seconds"] = round(time.monotonic() - started, 1)
         lines = _lines(out / "truth.jsonl")
         seen["tags"] = sorted(e["tag"] for e in lines if e["event"] == "request")
+        seen["answered"] = {e["tag"]: e.get("status") for e in lines if e["event"] == "response"}
         stated = _lines(out / "schemas.jsonl") + [
             e.get("payload") or {} for e in _lines(out / "record.jsonl")
         ]
@@ -2540,11 +2572,18 @@ def main(argv: list[str] | None = None) -> int:
             f"\n== {name} ({args.mode}) exit={seen['exit']} {seen['seconds']}s {len(spans)} spans"
         )
         print("\n".join(tree.lines()) or "  (no spans)")
+        mine = [r for r in ROWS if r.scenario == name and r.mode in (None, args.mode)]
         rows = (
             [Row(sc.surface, name, OFF)]
             if args.off
-            else [r for r in ROWS if r.scenario == name and r.mode in (None, args.mode)]
+            else [r for r in mine if r.when is None or seen["answered"].get(r.when[0]) == r.when[1]]
         )
+        asked = sorted({r.when[0] for r in mine if r.when})
+        if asked and not args.off and not any(r.when for r in rows):
+            said = {tag: seen["answered"].get(tag) for tag in asked}
+            failures.append(
+                (name, sc.surface, f"no row is written for a run that answered {said}", "")
+            )
         outcome = [
             ("exit", seen["exit"], sc.exit[args.mode]),
             ("tags", seen["tags"], list(sc.tags)),
