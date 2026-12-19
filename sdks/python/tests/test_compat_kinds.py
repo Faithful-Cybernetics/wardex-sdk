@@ -88,6 +88,17 @@ def _facts(**change: object) -> dict:
             ]
         },
         "heads": {declared["repository"]: _HEAD for declared in manifest.DEV_BRANCHES.values()},
+        "pypi": {
+            declared["distribution"]: [
+                _release("3.5.1", "2025-02-04"),
+                _release("6.1.0", "2026-11-20"),
+                _release("6.10.0", "2026-11-25"),
+                _release("6.9.0", "2026-11-24"),
+                _release("7.0.0rc1", "2026-11-25"),
+                _release("7.0.0", "2026-11-27"),
+            ]
+            for declared in manifest.NEIGHBOURS.values()
+        },
     }
     facts.update(change)
     return facts
@@ -244,6 +255,40 @@ def test_a_neighbour_point_installs_the_library_and_is_checked_by_the_driver():
         assert point["check"]["driver"] == manifest.NEIGHBOUR_DRIVER
         assert point["check"]["args"][0] == name
         assert point["probe"]["adapter"] == declared["adapter"], "it still has to attach"
+
+
+def test_a_neighbour_point_requires_the_newest_release_of_the_library_by_number():
+    """By name alone the library is what the installer gives way on: it keeps the newest
+    of every other package and installs whichever old release of the library accepts
+    them. Not the release after the cutoff, not the pre-release, and 6.10 is newer than
+    6.9."""
+    for name, declared in manifest.NEIGHBOURS.items():
+        library = declared["distribution"]
+        asked = _of(_plan(), "neighbour")[f"neighbour--{name}"]["install"]["requires"]
+        assert [r for r in asked if r.split("==")[0] == library] == [f"{library}==6.10.0"]
+    # A release that does not install on the point's interpreter is not the one a user
+    # of that interpreter gets.
+    older = [_release("6.1.0", "2026-11-20"), _release("6.10.0", "2026-11-25", python="<3.14")]
+    made = _plan(facts=_facts(pypi={**_facts()["pypi"], "logfire": older}))
+    asked = _of(made, "neighbour")["neighbour--logfire_pydantic_ai"]["install"]["requires"]
+    assert "logfire==6.1.0" in asked and made["unplanned"] == []
+
+
+def test_a_neighbour_whose_releases_cannot_be_read_is_said_and_not_run_at_an_older_one():
+    listed = _facts()["pypi"]
+    unread = _plan(facts=_facts(pypi={k: v for k, v in listed.items() if k != "logfire"}))
+    assert "neighbour--logfire_pydantic_ai" not in _of(unread, "neighbour")
+    assert len(_of(unread, "neighbour")) == len(manifest.NEIGHBOURS) - 1
+    assert unread["unplanned"] == [
+        "neighbour: logfire_pydantic_ai: the releases of logfire could not be read"
+    ]
+    assert "pydantic_ai" not in unread["scope"]["covers"]["neighbour"]
+    none = [_release("6.10.0", "2026-11-25", python="<3.14")]
+    unfit = _plan(facts=_facts(pypi={**listed, "logfire": none}))
+    assert "neighbour--logfire_pydantic_ai" not in _of(unfit, "neighbour")
+    assert unfit["unplanned"] == [
+        "neighbour: logfire_pydantic_ai: no release of logfire installs on Python 3.14"
+    ]
 
 
 # --- a pre-release ----------------------------------------------------------------
@@ -416,6 +461,7 @@ def test_the_fetchers_read_what_the_registries_say_and_a_failure_leaves_the_fact
 
     monkeypatch.setattr(plan, "_get", get)
     monkeypatch.setattr(plan, "fetch_head", lambda repository: _HEAD)
+    monkeypatch.setattr(plan, "fetch_releases", lambda distribution: [distribution])
     monkeypatch.setenv("GH_TOKEN", "a-token")
     assert plan.fetch_npm("@openai/codex") == [
         {"version": "0.160.0", "uploaded": "2026-10-01T10:00:00Z"}
@@ -434,16 +480,21 @@ def test_the_fetchers_read_what_the_registries_say_and_a_failure_leaves_the_fact
     daily = plan.fetch_facts("daily")
     assert set(daily["npm"]) == {"@openai/codex"} and daily["heads"] == {}
     assert set(daily["github_releases"]) == {manifest.HERMES["repository"]}
+    libraries = {declared["distribution"] for declared in manifest.NEIGHBOURS.values()}
+    assert daily["pypi"] == {library: [library] for library in libraries}
     weekly = plan.fetch_facts("weekly")
     assert weekly["npm"] == {} and len(weekly["heads"]) == len(manifest.DEV_BRANCHES)
+    assert weekly["pypi"] == {}, "no neighbour is run weekly"
 
     def broken(*args, **more):
         raise OSError("the network is down")
 
     monkeypatch.setattr(plan, "_get", broken)
     monkeypatch.setattr(plan, "fetch_head", broken)
-    assert plan.fetch_facts("daily") == {"npm": {}, "github_releases": {}, "heads": {}}
-    assert plan.fetch_facts("weekly") == {"npm": {}, "github_releases": {}, "heads": {}}
+    monkeypatch.setattr(plan, "fetch_releases", broken)
+    nothing = {"npm": {}, "github_releases": {}, "heads": {}, "pypi": {}}
+    assert plan.fetch_facts("daily") == nothing
+    assert plan.fetch_facts("weekly") == nothing
 
 
 # --- the executor follows the recipe ------------------------------------------------

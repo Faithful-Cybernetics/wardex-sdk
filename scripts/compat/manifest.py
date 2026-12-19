@@ -154,24 +154,32 @@ COMBINATIONS: dict[str, dict] = {
     },
 }
 
-#: Other instrumentation libraries a user may have on in the same process. `requires` is
-#: what turning one on needs beyond the adapter's own environment. The driver runs the
-#: adapter's conformance workload alone and beside the library and compares the trees.
+#: Other instrumentation libraries a user may have on in the same process. `distribution`
+#: is the library, and the plan requires its newest release by number. Required by name
+#: alone, the library is what the installer gives way on: when its newest release does
+#: not accept the newest release of some other package, an old release that states no
+#: bound is installed in its place, and the point speaks for a library nobody installs.
+#: `requires` is what turning the library on needs beyond it and the adapter's own
+#: environment. The driver runs the adapter's conformance workload alone and beside the
+#: library and compares the trees.
 NEIGHBOURS: dict[str, dict] = {
     "openinference_openai_agents": {
         "label": "OpenInference (openai-agents)",
         "adapter": "openai_agents",
-        "requires": ("openinference-instrumentation-openai-agents", "opentelemetry-sdk"),
+        "distribution": "openinference-instrumentation-openai-agents",
+        "requires": ("opentelemetry-sdk",),
     },
     "openinference_langchain": {
         "label": "OpenInference (LangChain)",
         "adapter": "langgraph",
-        "requires": ("openinference-instrumentation-langchain", "opentelemetry-sdk", "langchain"),
+        "distribution": "openinference-instrumentation-langchain",
+        "requires": ("opentelemetry-sdk", "langchain"),
     },
     "logfire_pydantic_ai": {
         "label": "Logfire",
         "adapter": "pydantic_ai",
-        "requires": ("logfire",),
+        "distribution": "logfire",
+        "requires": (),
     },
 }
 NEIGHBOUR_DRIVER = "e2e_neighbour.py"
