@@ -131,7 +131,7 @@ ADAPTERS: dict[str, dict] = {
 #: the records say so instead of saying nothing.
 REPLAY_ONLY: dict[str, dict] = {
     "codex_exec": {"label": "codex", "replay_of": "codex-cli 0.160.0"},
-    "hermes_agent": {"label": "hermes-agent", "replay_of": "Hermes Agent v0.23.3"},
+    "hermes_agent": {"label": "hermes-agent", "replay_of": "Hermes Agent v1.0.7"},
 }
 
 #: Frameworks run together in one environment, each at its newest tested release. Chosen
@@ -203,12 +203,13 @@ CLI: dict[str, dict] = {
 CLI_DRIVER = "e2e_cli_live.py"
 
 #: Hermes Agent has no package on PyPI: it is run from a release tag of its repository.
-#: `claimed` is the tag the README names; the newest release tag is run beside it.
+#: `claimed` are the tags the README names, oldest first: each is run, and the newest release
+#: tag beside them. A tag taken out of it is no longer run.
 HERMES: dict = {
     "subject": "hermes_agent",
     "label": "hermes-agent",
     "repository": "NousResearch/hermes-agent",
-    "claimed": "v0.23.3",
+    "claimed": ("v0.23.3", "v1.0.7"),
     "python": "3.14",
 }
 HERMES_DRIVER = "e2e_hermes_tag.py"
@@ -251,7 +252,7 @@ CLAIMS: tuple[dict, ...] = (
         "why": "checked by hand against a live receiver; no scheduled run starts one",
     },
     {
-        "says": "Hermes Agent (through a Hermes plugin; measured on v0.23.3)",
+        "says": "Hermes Agent (through a Hermes plugin; measured on v0.23.3 and v1.0.7)",
         "proof": "hermes",
         "why": "",
     },

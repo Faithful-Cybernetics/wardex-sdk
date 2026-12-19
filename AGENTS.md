@@ -171,7 +171,7 @@ in a commit of its own.
 | `neighbour` | is the tree wardex records the same with another instrumentation library on in the same process, and did that library record its own spans | no, watching |
 | `prerelease` | does the adapter's suite pass on the newest pre-release ahead of the newest final, when there is one | no, watching |
 | `cli` | run for real against a stand-in for the model API on a loopback port, is the program's run recorded as the README says (`claude` as it ships inside the newest tested `claude-agent-sdk`; `codex` at the release the README names and at the newest) | no, watching |
-| `hermes` | does the Hermes smoke pass on the release tag the README names and on the newest release tag | no, watching |
+| `hermes` | does the Hermes smoke pass on each release tag the README names and on the newest release tag | no, watching |
 | `devbranch` | does the adapter's suite pass at the head of the framework's default branch (openai-agents, LangGraph), weekly | no, watching |
 
 A `published` point installs `wardex-sdk==<version>` from PyPI and runs the

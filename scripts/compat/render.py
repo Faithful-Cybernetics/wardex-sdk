@@ -270,6 +270,7 @@ _ROLE_WORDS = {
     "floor": "oldest tested release",
     "minor_newest": "newest patch of a tested line",
     "claim_top": "newest tested release",
+    "named": "earlier tested release",
     "claim_top_oldpy": "newest tested release, oldest Python",
     "beyond": "newer than the tested range",
     "displaced": "tested release a newer one replaced",
