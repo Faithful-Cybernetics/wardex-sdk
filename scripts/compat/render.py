@@ -27,7 +27,7 @@ from xml.sax.saxutils import escape
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from compat import kinds  # noqa: E402
+from compat import kinds, model  # noqa: E402
 from compat.verdict import FAILED, GREEN, NOT_OURS, OUTCOME_WORDS  # noqa: E402
 
 # A pass older than this proves nothing about today: the row says when it last
@@ -36,10 +36,21 @@ from compat.verdict import FAILED, GREEN, NOT_OURS, OUTCOME_WORDS  # noqa: E402
 LAPSE_DAYS = 3
 
 MAIN = "main"
+#: First words of a cell drawn from the default branch's build, for a version whose
+#: published release the run has not run. It says whose result the cell is and nothing
+#: about PyPI: a run that could not read the index did not learn that a release is missing.
+FROM_MAIN = "from main"
 REPO_URL = "https://github.com/wardex-labs/wardex-sdk"
 RECORDS_BRANCH = "compat-results"
 
-_VERSION = re.compile(r"[0-9][0-9A-Za-z.+!-]{0,40}")
+# Forty characters at most: what a title and a link print of a version.
+_VERSION = re.compile(r"[0-9][0-9A-Za-z.+!-]{0,39}")
+_NUMBER = r"(?:0|[1-9][0-9]*)"
+#: A version spelled the one way PyPI spells it, development releases included. Another
+#: spelling of a release that has a page would not be found to have one.
+_CANONICAL = re.compile(
+    rf"{_NUMBER}(?:\.{_NUMBER})*(?:(?:a|b|rc){_NUMBER})?(?:\.post{_NUMBER})?(?:\.dev{_NUMBER})?"
+)
 _NAME = re.compile(r"[a-z][a-z0-9_]{0,40}")
 _MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -98,6 +109,24 @@ def _published_versions(state: dict) -> list[str]:
     held = state.get("versions") or {}
     safe = [v for v in held if v != MAIN and _VERSION.fullmatch(v) and _WARDEX.fullmatch(v)]
     return sorted(safe, key=_release_order)
+
+
+def unreleased(state: dict) -> str:
+    """The version string of the default branch while no release of that number has a
+    page, else "".
+
+    The README of a tree points its cells at the pages of its own version. Between the
+    commit that sets a new version and the first run that runs that release from PyPI
+    those pages would not exist, so they are drawn from the default branch's build and say
+    so. Compared without case, as a folder on some file systems is."""
+    held = state.get("versions") or {}
+    version = (held.get(MAIN) or {}).get("version")
+    if not isinstance(version, str) or not _CANONICAL.fullmatch(version):
+        return ""
+    # A canonical spelling is lower case, so this finds a page under any case of it.
+    if version in {str(key).lower() for key in held}:
+        return ""
+    return version if _VERSION.fullmatch(version) else ""
 
 
 def status_of(entry: dict, today: str) -> dict:
@@ -244,6 +273,8 @@ _ROLE_WORDS = {
     "claim_top_oldpy": "newest tested release, oldest Python",
     "beyond": "newer than the tested range",
     "displaced": "tested release a newer one replaced",
+    "prerelease": "pre-release ahead of the newest release",
+    "devbranch": "head of the default branch",
 }
 
 
@@ -298,16 +329,44 @@ def _section(name: str, info: dict, points: list[dict], today: str) -> list[str]
     return [*lines, ""]
 
 
-def page(state: dict, version: str, today: str) -> str:
-    """The detailed page of one wardex build."""
+def page(state: dict, version: str, today: str, *, standing_in_for: str = "") -> str:
+    """The detailed page of one wardex build.
+
+    With `standing_in_for`, the default branch's page under the name of the version it
+    will be released as: the same rows, and a first paragraph that says whose they are."""
     about = (state.get("versions") or {}).get(version) or {}
     grouped = rows(state, version)
+    elsewhere = ""
     if version == MAIN:
+        # A run of one adapter, and the weekly run, leave rows of another commit.
+        other = sorted(
+            (item["key"], str((item.get("last") or {}).get("commit"))[:10])
+            for found in grouped.values()
+            for item in found
+            if (item.get("last") or {}).get("commit") not in (None, "", about.get("commit"))
+        )
+        if other:
+            named = ", ".join(f"{code(key, 120)} at {code(commit)}" for key, commit in other[:12])
+            more = f", and {len(other) - 12} more" if len(other) > 12 else ""
+            elsewhere = (
+                f" {len(other)} of the rows below were last run by another run, at another "
+                f"commit of `main`: {named}{more}."
+            )
+    if version == MAIN and standing_in_for:
+        title = f"Compatibility of wardex {clean(standing_in_for, 40)}, before its release is run"
+        what = (
+            f"The daily run has not yet run `wardex-sdk=={clean(standing_in_for, 40)}` as PyPI "
+            "serves it: it is not published, or no run since has planned it. As long as none "
+            "has, this page shows what the run found for wardex built from `main`, whose version "
+            f"string that is (commit {code(str(about.get('commit', ''))[:10])}). No row here is "
+            f"a result of the published wheel.{elsewhere}"
+        )
+    elif version == MAIN:
         title = "Compatibility of the default branch"
         what = (
             f"What the daily run found for wardex built from `main` "
             f"(version string {code(about.get('version', ''))}, commit "
-            f"{code(str(about.get('commit', ''))[:10])})."
+            f"{code(str(about.get('commit', ''))[:10])}).{elsewhere}"
         )
     else:
         title = f"Compatibility of wardex {clean(version, 40)}"
@@ -315,11 +374,16 @@ def page(state: dict, version: str, today: str) -> str:
             f"What the daily run found for `wardex-sdk=={clean(version, 40)}` as PyPI serves it, "
             f"with the tests of its own tag {code(about.get('ref', ''))}."
         )
-    lines = [
-        f"# {title}",
-        "",
-        what,
-        "",
+    lines = [f"# {title}", "", what, ""]
+    override = about.get("override") if version != MAIN else None
+    if isinstance(override, dict) and model.says_something(override.get("reason")):
+        lines += [
+            "**This release carried an override of the compatibility gate**, which lets a "
+            "release go out without a recent pass for what it says it is tested on. The reason "
+            f"given in its own tree: {model.quoted(override.get('reason', ''))}",
+            "",
+        ]
+    lines += [
         f"Generated on {day_words(today)} from the run records on this branch; nothing here is "
         "written by hand. A row marked *watching* is run and reported and never turns the run "
         f"red. A pass older than {LAPSE_DAYS} days is shown as when it last passed, not as "
@@ -383,6 +447,9 @@ def _claims(claims: list[dict]) -> list[str]:
         kind = kinds.KINDS.get(claim.get("proof") or "")
         if kind:
             proof = f"{kind.label} points, {' and '.join(sorted(kind.cadences))}"
+            if not kinds.is_red_capable(claim["proof"]):
+                # Run and reported, and not yet what turns a run red when it fails.
+                proof += " (watching)"
         else:
             proof = f"nothing yet: {clean(claim.get('why') or 'no scheduled run', 200)}"
         lines.append(f"| {clean(claim.get('says', ''), 200)} | {proof} |")
@@ -399,6 +466,12 @@ def index(state: dict, today: str) -> str:
         "",
         "- [the default branch](main/README.md)",
     ]
+    coming = unreleased(state)
+    if coming:
+        lines.append(
+            f"- [wardex {clean(coming, 40)}, before its release is run]"
+            f"({clean(coming, 40)}/README.md)"
+        )
     lines += [f"- [wardex {clean(v, 40)}]({clean(v, 40)}/README.md)" for v in reversed(versions)]
     return "\n".join(lines) + "\n"
 
@@ -415,6 +488,16 @@ def site(state: dict, today: str) -> dict[str, str]:
                 continue
             status, words = cell_words(grouped.get(name, []), today)
             files[f"{version}/{name}.svg"] = svg_cell(status, words)
+    coming = unreleased(state)
+    if coming:
+        about = state["versions"][MAIN]
+        files[f"{coming}/README.md"] = page(state, MAIN, today, standing_in_for=coming)
+        grouped = rows(state, MAIN)
+        for name in sorted(set(about.get("adapters") or {}) | set(grouped)):
+            if not _NAME.fullmatch(name):
+                continue
+            status, words = cell_words(grouped.get(name, []), today)
+            files[f"{coming}/{name}.svg"] = svg_cell(status, f"{FROM_MAIN} · {words}")
     return files
 
 

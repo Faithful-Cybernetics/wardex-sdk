@@ -167,6 +167,12 @@ in a commit of its own.
 |---|---|---|
 | `framework` | does the wheel built from this commit hold on these framework releases (the table above) | yes |
 | `published` | does the newest wardex release on PyPI hold on the newest release its own table claims, and on the newest one above that | no, watching |
+| `combination` | do the frameworks of a declared set install together at their newest tested releases, and do all their tests pass in that one environment | no, watching |
+| `neighbour` | is the tree wardex records the same with another instrumentation library on in the same process, and did that library record its own spans | no, watching |
+| `prerelease` | does the adapter's suite pass on the newest pre-release ahead of the newest final, when there is one | no, watching |
+| `cli` | run for real against a stand-in for the model API on a loopback port, is the program's run recorded as the README says (`claude` as it ships inside the newest tested `claude-agent-sdk`; `codex` at the release the README names and at the newest) | no, watching |
+| `hermes` | does the Hermes smoke pass on the release tag the README names and on the newest release tag | no, watching |
+| `devbranch` | does the adapter's suite pass at the head of the framework's default branch (openai-agents, LangGraph), weekly | no, watching |
 
 A `published` point installs `wardex-sdk==<version>` from PyPI and runs the
 tests of that release's tag (`python-v<version>`) against the table that tag
@@ -175,6 +181,50 @@ same rule picks its releases and the same executor runs it; only the point's
 `sdk` field and the tree its tests come from differ. Points of a release that
 a newer one replaced stay in `state.json` as that release's history: they are
 shown on its page and no issue asks anyone to fix them.
+
+The sets of frameworks, the other instrumentation libraries, the programs and
+the branches are declared in `scripts/compat/manifest.py`. Three of these
+kinds are checked by a driver instead of a test suite: a script under
+`sdks/python/tests/` that pytest does not collect (`e2e_neighbour.py`,
+`e2e_cli_live.py`, `e2e_hermes_tag.py`), run by the same executor, which reads
+the verdict the script writes. Each runs by hand with one command; its first
+lines say which. None uses a key or leaves the machine it runs on.
+
+A run has a cadence: the daily one, or the weekly one that runs the
+development branches on Mondays (`CRONS` in `kinds.py` says which cron line is
+which; `gh workflow run compat.yml -f cadence=weekly` starts one by hand).
+Only the daily run writes issues. What a weekly run found is kept in
+`state.json` and is on the issue, with its date, the next time the daily run
+reports; what it found wrong with itself is on the health issue the same way,
+and the daily run says so when the weekly one has not completed for ten days.
+The weekly run asks nothing about the tested ranges, so the release gate never
+takes it as the run that decides, and it does not change which commit the
+public page says its rows are of; the page names the rows another run left at
+another commit. A subject taken out of `manifest.py` (an adapter, a set, a
+program, a branch) and a kind taken out of `kinds.py` are forgotten by the
+next whole daily run, which closes the issue in the same run and says the
+check went away, not that it passed; where the issue stays open for something
+else, a comment says which check left. What an older wardex release found is
+that release's history and stays.
+
+A run can be behind: planned before a run that has already reported (its
+failed jobs were run again later), or started again at a commit that is no
+longer the tip of its branch (GitHub re-runs a run with the code of its own
+commit, which does not know what was declared since), or holding a result for
+a point that already holds a newer word (the list of runs forgets a run after
+a week, and a run can be started again for longer). Such a run adds what
+only it knows and takes nothing away. It forgets nothing, writes nothing over
+a point a later run has spoken for, has no say about the run's own health, and
+rewrites the issue of a subject only when it is the newest word on all of it.
+Which of two words on a point is the newer is told by the runs that said
+them, not by the day (each point keeps the run and the commit of its last
+result). At another commit it is the word of the run created later, which
+built the newer commit whenever either was planned: every job of an old run,
+run again, makes a plan today and still builds its old commit. At the same
+commit it is the word planned later.
+A release inside the tested range that only it saw failing is remembered and
+run again by the next plan. Its summary says it is behind; to say how things
+stand now, start a new run: `gh workflow run compat.yml`.
 
 The run also writes the public pages, from `state.json` and nothing else
 (`scripts/compat/render.py`), under `site/` on the `compat-results` branch:
@@ -187,11 +237,28 @@ run's `compat-site-preview` artifact.
 The run is red in two cases only: a release inside the tested range does not
 pass, or a planned point left no result, and in both only for a point of a
 red-capable kind. Everything else that needs a person
-arrives as an issue labelled `compat`: one per adapter, one for problems with
-the run itself, and one opened by a run that ended without a verdict. Each is
-found by a marker in its body, rewritten by every run and closed by the run
-when nothing is left to do; on a day a release could not be checked at all,
-nothing is closed. Records accumulate on the `compat-results` branch, one JSON
+arrives as an issue labelled `compat`: one per subject (an adapter, a set of
+frameworks run together, a program with no tested range), one for problems
+with the run itself, and one opened by a run that ended without a verdict. A
+day a watching point says nothing about its release (it left no result, the
+run broke, the index could not be reached, or the run did not plan it) posts
+nothing on its issue, and neither does a day a point above the range is run and
+cannot be checked; a red-capable point, inside the range or above it, that left
+no result or whose run broke turns the run red and says so. What the point
+last found stands, in the same words and with no comment: a failure, inside the
+range or above it, watched or not; a pass above the range, which says the range
+can be widened; and, for a watching point, a release inside the range that will
+not install as asked or a set of frameworks that will not install together. A
+release that failed and was not run since, because it or its test dependencies
+would not install, is still a release that failed. A point that
+could not be checked and is not known to have found anything asks nothing and
+opens no issue, and neither does a release above the range that will not
+install. They are listed under "Not checked today", and when an issue closes
+its closing words name them, so that not checked is never read as passed; when
+nothing of a subject could be checked at all, the closing words say that and
+not that anything passes. Each issue is found by a marker
+in its body, rewritten by every run and closed by the run when nothing is left
+to do. Records accumulate on the `compat-results` branch, one JSON
 line per point per run under `records/`, with the hash-locked package list of
 each point's last pass under `last-green/`. Lines are never rewritten: a line
 written before a field existed is read with the value that field could only
@@ -241,6 +308,38 @@ A person runs these and commits the result with a CHANGELOG line; no run
 changes a claim on its own. A release inside the range that has failed for
 fourteen days gets the `bad` command printed in its issue. A failing release
 is never answered by capping what the run installs.
+
+`scripts/compat/gate.py` answers whether a commit may be released: a whole run
+on the default branch, at exactly that commit, in the last two days, passed
+every point that speaks for a tested range, with at least two such points for
+each adapter the tree gives a range. A watching kind is not asked. It reads
+the record lines and writes nothing. Which runs there were it reads from the
+list the report keeps in `state.json` beside the lines, so a run that could
+plan no point, and so wrote no line, is still the newest run at its commit.
+The report keeps an entry of that list it cannot read as a mark for a week,
+and treats a list that is missing beside lines written with one as damaged, so
+the runs that follow do not wash damage out. It never reads damage into a pass: a line
+of the last three days that cannot be read, a line of the deciding run whose
+fields are not what the report writes, and a run that holds fewer lines than
+the points it planned each stop the release, and the line is named. It ends
+with exit 0 or 20, whatever it is given. Every run prints what the gate would say
+of its own commit at the end of its summary, so the verdict is seen daily and
+not first on the day of a release.
+
+```bash
+git fetch origin compat-results && git worktree add /tmp/compat-records FETCH_HEAD
+python3 scripts/compat/gate.py --commit "$(git rev-parse HEAD)" --records /tmp/compat-records
+gh workflow run compat.yml --ref main      # the proof it asks for, about ten minutes
+```
+
+A release that has to go out without that proof carries
+`scripts/compat/release-override.json` (`{"version": "<its version>",
+"reason": "<why, in words>"}`) in its own tree. The gate lets it through and
+says so, and the page of that release says it carried an override for as long
+as the page exists. The page reads the file from the release's tag whatever
+the gate said, so remove a file the gate did not need before tagging. A file
+left behind by an earlier release names that release and excuses nothing, and
+the gate says when a file is there and does not apply.
 
 The test that holds an adapter's whole exported envelope to its contract lives
 in a file per adapter (`test_<adapter>_envelope.py`, contract in

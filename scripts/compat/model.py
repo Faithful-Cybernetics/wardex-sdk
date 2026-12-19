@@ -11,6 +11,8 @@ Standard library only: the plan, the executor and the report import this.
 
 from __future__ import annotations
 
+import json
+
 SCHEMA = 2
 
 #: Where the suite lives inside whichever tree a point tests.
@@ -70,3 +72,46 @@ def upgrade_state(state: dict) -> dict:
         "kinds": {},
         "last_scheduled": state.get("last_scheduled"),
     }
+
+
+#: A release that goes out without a passing compatibility gate carries this file in its
+#: own tree. The gate reads it from the tree being released; the plan reads it from the
+#: release's tag, so the page of that release says so for as long as the page exists.
+OVERRIDE = "scripts/compat/release-override.json"
+
+
+def prose(text: object, limit: int = 200) -> str:
+    """One line of someone's own words, in any language, with nothing that is markup.
+
+    What is left holds no backtick, so it can be printed inside a code span, where no
+    other character means anything either: a link, a mention and emphasis stay text."""
+    kept = "".join(ch if ch.isprintable() and ch not in "`|<>[]" else " " for ch in str(text))
+    return " ".join(kept.split())[:limit]
+
+
+def quoted(text: object, limit: int = 200) -> str:
+    """`text` as a code span that cannot be broken out of."""
+    return f"`{prose(text, limit)}`"
+
+
+def parse_override(text: str, version: str) -> dict | None:
+    """The override `text` holds for `version`, or None.
+
+    One left behind by an earlier release names that release and excuses nothing, and one
+    that gives no reason is not one."""
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):  # not JSON, or nested past what a file should be
+        return None
+    if not isinstance(data, dict) or data.get("version") != version:
+        return None
+    reason = data.get("reason")
+    if not isinstance(reason, str):
+        return None
+    kept = prose(reason)
+    return {"version": version, "reason": kept} if says_something(kept) else None
+
+
+def says_something(reason: object) -> bool:
+    """Whether a reason holds words: a few letters at the least, in any language."""
+    return isinstance(reason, str) and sum(ch.isalpha() for ch in prose(reason)) >= 3

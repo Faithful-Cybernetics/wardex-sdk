@@ -21,7 +21,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
-from compat import kinds, model, point, render, report, verdict, watchdog  # noqa: E402
+from compat import gate, kinds, model, point, render, report, verdict, watchdog  # noqa: E402
 from compat import plan as planner  # noqa: E402
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "compat"
@@ -41,6 +41,7 @@ def _no_published_release(monkeypatch):
     """No test here reaches PyPI or a tag unless it says so."""
     nothing = {"problems": [], "points": [], "adapters": {}}
     monkeypatch.setattr(planner, "fetch_published", lambda cutoff, only=None: nothing)
+    monkeypatch.setattr(planner, "fetch_facts", lambda cadence: None)
 
 
 _RUN = {
@@ -603,16 +604,19 @@ def test_a_release_that_failed_and_cannot_be_checked_today_is_still_on_the_list(
     """Yesterday a tested release failed; today it could not even be installed. The run
     is not red, and the issue must neither close nor forget what it knew."""
     plan = _plan(_FLOOR, _TOP)
-    nodes = ["t.py::test_tree"]
+    # Names as tests have them: a parametrized one with what a code span cannot hold, and
+    # one longer than the state keeps.
+    nodes = ["t.py::test_tree", "t.py::test_x[{'a': 1}-`y`]", "t.py::test_" + "z" * 400]
     yesterday = report.adapter_issue(
         "openai_agents",
         plan,
         _results(_result(_FLOOR), _result(_TOP, "fail", cause="upstream", failed_ids=nodes)),
         _RUN,
     )
+    kept = [report.clean(node, 300) for node in nodes]
     results = _results(_result(_FLOOR), _result(_TOP, today))
     issue = report.adapter_issue(
-        "openai_agents", plan, results, _RUN, _failed_yesterday(_TOP, nodes)
+        "openai_agents", plan, results, _RUN, _failed_yesterday(_TOP, kept)
     )
     assert issue["open"]
     assert "did not pass when last checked, on `2026-11-25`" in issue["body"]
@@ -623,14 +627,79 @@ def test_a_release_that_failed_and_cannot_be_checked_today_is_still_on_the_list(
     assert tracker.log == ["rewrite #7"]
 
 
-def test_what_a_point_last_said_is_carried_only_for_the_same_release_inside_the_range():
+def test_what_a_point_last_said_is_carried_only_for_the_same_release():
     plan = _plan(_FLOOR, _TOP, _ABOVE)
     nodes = ["t.py::test_tree"]
-    # A release above the range that cannot be installed today needs nothing doing.
+    # A release above the range that failed and cannot be installed today is still failing
+    # as far as anyone knows: a day the index was down is no day it passed, and its issue
+    # is not closed and opened again around it.
+    yesterday = report.adapter_issue(
+        "openai_agents",
+        plan,
+        _results(_result(_ABOVE, "fail", cause="upstream", failed_ids=nodes)),
+        _RUN,
+    )
     above = _results(_result(_ABOVE, "install_network"))
-    assert not report.adapter_issue(
+    carried = report.adapter_issue(
         "openai_agents", plan, above, _RUN, _failed_yesterday(_ABOVE, nodes)
-    )["open"]
+    )
+    assert carried["open"]
+    assert (
+        "`openai-agents 0.26.0` is newer than the tested range. It did not pass when it was "
+        "last checked, on `2026-11-25`, and could not be checked today" in carried["body"]
+    )
+    assert carried["fingerprint"] == yesterday["fingerprint"], "no news, so no comment"
+    # One that is not known to have failed asks nothing: no issue is opened for it. It is
+    # named, on the issue and in the words an issue closes with: not checked is not passed.
+    unknown = report.adapter_issue("openai_agents", plan, above, _RUN, {})
+    assert unknown["open"] is False and unknown["changes"] == []
+    assert (
+        "### Not checked today\n\n- `openai-agents 0.26.0` is newer than the tested range and "
+        "could not be checked today (could not be installed (index or network)), so nothing "
+        "is known of it." in unknown["body"]
+    )
+    assert unknown["closing"] == (
+        "Nothing here is known to need doing, and nothing of it could be checked today: "
+        "`openai-agents 0.26.0` (could not be installed (index or network)). It opens again "
+        "if what is checked next does not pass. Closing."
+    )
+    # With something that was checked and passed, the closing says both.
+    both = _results(_result(_TOP), _result(_ABOVE, "install_network"))
+    closing = report.adapter_issue("openai_agents", plan, both, _RUN, {})["closing"]
+    assert closing.startswith("Nothing here needs doing any more: every release inside")
+    assert "Not checked today: `openai-agents 0.26.0` (could not be installed" in closing
+    # Nor is what it said of another release a failure of this one.
+    other = _failed_yesterday(_ABOVE, nodes)
+    other["points"][_ABOVE["key"]]["last_checked"]["targets"] = {"openai-agents": "0.25.0"}
+    assert report.adapter_issue("openai_agents", plan, above, _RUN, other)["open"] is False
+    # A pass is the last word too: the issue that says the range can be widened stays open
+    # over a day the index was down, with no comment, and does not close and open again.
+    passing = report.adapter_issue("openai_agents", plan, _results(_result(_ABOVE)), _RUN)
+    assert passing["open"] and "The range can be widened" in passing["body"]
+    passed = _failed_yesterday(_ABOVE, [])
+    passed["points"][_ABOVE["key"]]["last_checked"].update(outcome="pass", cause=None)
+    kept = report.adapter_issue("openai_agents", plan, above, _RUN, passed)
+    assert kept["open"] and kept["fingerprint"] == passing["fingerprint"]
+    assert (
+        "`openai-agents 0.26.0` is newer than the tested range and passed when it was last "
+        "checked, on `2026-11-25`; it could not be checked today (could not be installed "
+        "(index or network)). The range can be widened" in kept["body"]
+    )
+    # Where a pass proves less than a live run, it never said the range can be widened.
+    replayed = {**plan, "adapters": {"openai_agents": {**plan["adapters"]["openai_agents"]}}}
+    replayed["adapters"]["openai_agents"]["evidence"] = "replay"
+    assert report.adapter_issue("openai_agents", replayed, above, _RUN, passed)["open"] is False
+    passed["points"][_ABOVE["key"]]["last_checked"]["targets"] = {"openai-agents": "0.25.0"}
+    assert report.adapter_issue("openai_agents", plan, above, _RUN, passed)["open"] is False
+    # A failure of another sort above the range is remembered as what it was.
+    gone = _failed_yesterday(_ABOVE, nodes)
+    gone["points"][_ABOVE["key"]]["last_checked"]["outcome"] = "attach_failed"
+    before = report.adapter_issue(
+        "openai_agents", plan, _results(_result(_ABOVE, "attach_failed", cause="upstream")), _RUN
+    )
+    gone["points"][_ABOVE["key"]]["last_checked"]["failed_ids"] = []
+    after = report.adapter_issue("openai_agents", plan, above, _RUN, gone)
+    assert after["open"] and after["fingerprint"] == before["fingerprint"]
     # A different release now sits at this point: yesterday's failure was another version's.
     moved = _failed_yesterday(_TOP, nodes)
     moved["points"][_TOP["key"]]["last_checked"]["targets"] = {"openai-agents": "0.23.0"}
@@ -1065,7 +1134,7 @@ def test_a_replaced_failure_survives_the_whole_path_from_results_to_the_next_pla
             for v, d in (("0.22.0", "2026-08-19"), ("0.23.1", "2026-10-02"))
         ]
     }
-    monkeypatch.setattr(planner, "read_measured", lambda: {"openai_agents": table})
+    monkeypatch.setattr(planner, "read_measured", lambda *paths: {"openai_agents": table})
     monkeypatch.setattr(planner, "fetch_releases", lambda dist: history[dist])
     monkeypatch.setattr(report.GitHub, "_api", lambda self, method, path, payload=None: [])
     said: list[str] = []
@@ -1928,7 +1997,9 @@ def test_every_declared_kind_has_words_and_a_way_to_close(monkeypatch):
     for name, kind in kinds.KINDS.items():
         assert kind.label and kind.cadences and kind.fresh_days > 0, name
         assert name in kinds.RED_CAPABLE or kind.closes, name
-    assert kinds.due("daily") == ("framework", "published")
+    assert kinds.due("daily")[:2] == ("framework", "published")
+    assert kinds.due("weekly") == ("devbranch",)
+    assert set(kinds.due("daily")) | set(kinds.due("weekly")) == set(kinds.KINDS)
     assert kinds.RED_CAPABLE == {"framework"}, "a new kind starts by being watched"
 
 
@@ -2798,3 +2869,1150 @@ def test_a_schedule_that_never_fired_is_dated_from_the_day_its_file_reached_the_
     assert watchdog.last_scheduled("o/r")[0] == "2026-11-29T00:00:00Z", "the later of the two"
     answers["runs"] = {"workflow_runs": [{"created_at": "2026-11-28T04:00:00Z"}]}
     assert watchdog.last_scheduled("o/r") == ("2026-11-28T04:00:00Z", True)
+
+
+# --- the release gate, rehearsed by every run ------------------------------------
+
+
+def _rehearsed(*results: dict, ref: str = "refs/heads/main", scope: str = "all") -> str:
+    run = {**_RUN, "ref": ref, "scope": scope, "cadence": "daily", "red": False}
+    run["points"] = len(results)
+    plan = _plan(*[{k: v for k, v in r.items() if k in _FLOOR} for r in results])
+    return report.gate_rehearsal(plan, _results(*results), run)
+
+
+def test_every_run_says_what_the_release_gate_would_say_of_its_commit(monkeypatch):
+    monkeypatch.setattr(report.gate, "claimed", lambda root: {"openai_agents": 2})
+    assert "The release gate would pass" in _rehearsed(_result(_FLOOR), _result(_TOP))
+    stopped = _rehearsed(_result(_FLOOR, "fail"), _result(_TOP))
+    assert "The release gate would stop:" in stopped
+    assert (
+        "- `openai_agents--floor`: `openai-agents 0.22.0` is inside the tested range and: tests "
+        "fail\n" in stopped
+    )
+    for elsewhere in (
+        _rehearsed(_result(_FLOOR), _result(_TOP), ref="refs/heads/some-branch"),
+        _rehearsed(_result(_FLOOR), _result(_TOP), scope="partial"),
+    ):
+        assert "This run cannot say" in elsewhere and "would" not in elsewhere
+
+
+def test_a_rehearsal_that_breaks_costs_the_run_nothing(monkeypatch):
+    def broken(root):
+        raise ValueError("no table")
+
+    monkeypatch.setattr(report.gate, "claimed", broken)
+    assert "could not be rehearsed: ValueError" in _rehearsed(_result(_FLOOR), _result(_TOP))
+
+
+def test_the_page_of_a_release_that_overrode_its_gate_says_so(tmp_path):
+    plan = _release_plan(_published(_TOP))
+    plan["published"]["override"] = {"version": "0.7.0b1", "reason": "the floor fails upstream"}
+    state = report.next_state({}, {}, _RUN, tmp_path, plan)
+    page = render.page(state, "0.7.0b1", "2026-11-26")
+    assert (
+        "**This release carried an override of the compatibility gate**, which lets a release "
+        "go out without a recent pass for what it says it is tested on. The reason given in "
+        "its own tree: `the floor fails upstream`\n" in page
+    )
+    assert "override of the compatibility gate" not in render.page(state, render.MAIN, "2026-11-26")
+    # In the words it was given, in any language, and never as markup: the state file is
+    # read back from a branch, so the page cleans the reason again and quotes it.
+    for reason, shown in (
+        ("상위 프레임워크 버그로 측정 불가", "`상위 프레임워크 버그로 측정 불가`"),
+        ("a` | <b> [x](https://e.invalid) **PASS**", "`a b x (https://e.invalid) **PASS**`"),
+    ):
+        plan["published"]["override"] = {"version": "0.7.0b1", "reason": reason}
+        state = report.next_state(state, {}, _RUN, tmp_path, plan)
+        assert f"its own tree: {shown}\n" in render.page(state, "0.7.0b1", "2026-11-26")
+    # A state file read back from the branch may hold anything where the override was.
+    for wrong in (
+        "yes",
+        ["r"],
+        7,
+        {},
+        {"reason": ""},
+        {"reason": "  "},
+        {"reason": "``"},
+        {"reason": 3},
+    ):
+        state["versions"]["0.7.0b1"]["override"] = wrong
+        assert "override of the" not in render.page(state, "0.7.0b1", "2026-11-26")
+    plan["published"]["override"] = None
+    state = report.next_state(state, {}, _RUN, tmp_path, plan)
+    assert "override of the compatibility gate" not in render.page(state, "0.7.0b1", "2026-11-26")
+
+
+def test_a_run_writes_its_colour_on_every_line_it_records(tmp_path, monkeypatch, capsys):
+    """The release gate reads lines and nothing else. A run that was red because its plan
+    could not cover a tested release has no line that says so, unless every line does."""
+    monkeypatch.setattr(report.GitHub, "_api", lambda self, method, path, payload=None: [])
+    monkeypatch.setattr(report.GitHub, "do", lambda self, what, *rest: None)
+    for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "GITHUB_REPOSITORY"):
+        monkeypatch.delenv(name, raising=False)
+
+    def lines_of(plan: dict, where: str) -> tuple[int, list[dict]]:
+        records, results_dir = tmp_path / where / "records", tmp_path / where / "results"
+        records.mkdir(parents=True)
+        (tmp_path / where / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        _write(results_dir, _result(_FLOOR))
+        _write(results_dir, _result(_TOP))
+        argv = ["--plan", str(tmp_path / where / "plan.json"), "--results", str(results_dir)]
+        code = report.main([*argv, "--state-dir", str(records), "--write"])
+        (day,) = (records / "records").rglob("*.jsonl")
+        return code, [json.loads(line) for line in day.read_text(encoding="utf-8").splitlines()]
+
+    code, green = lines_of(_plan(_FLOOR, _TOP), "green")
+    assert code == 0 and [line["run"]["red"] for line in green] == [False, False]
+    assert [line["run"]["points"] for line in green] == [2, 2], "and how many lines it wrote"
+    assert "### If this commit were released now" in capsys.readouterr().out, "in every summary"
+    problem = _plan(_FLOOR, _TOP)
+    problem["adapters"]["openai_agents"]["problems"] = ["0.22.0 admits no supported interpreter"]
+    code, red = lines_of(problem, "red")
+    assert code == report.RED_EXIT and [line["run"]["red"] for line in red] == [True, True]
+    assert all(line["outcome"] == "pass" for line in red), "no line of its own says why"
+
+
+def test_the_gate_reads_what_the_report_wrote_and_a_run_with_no_point_is_still_a_run(
+    tmp_path, monkeypatch
+):
+    """The report and the gate, end to end, on one records folder. A whole run on the
+    default branch passes the gate. A later run at the same commit that could plan no
+    point at all writes no line; the list of runs is what makes it the newest run."""
+    monkeypatch.setattr(report.GitHub, "_api", lambda self, method, path, payload=None: [])
+    monkeypatch.setattr(report.GitHub, "do", lambda self, what, *rest: None)
+    for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "GITHUB_REPOSITORY"):
+        monkeypatch.delenv(name, raising=False)
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("GITHUB_SHA", commit)
+    monkeypatch.setenv("COMPAT_TIP", commit)
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    records = tmp_path / "records"
+    records.mkdir()
+
+    def run(plan: dict, run_id: str, *results: dict) -> int:
+        monkeypatch.setenv("GITHUB_RUN_ID", run_id)
+        work = tmp_path / f"{run_id}-{len(list(tmp_path.iterdir()))}"
+        (work / "results").mkdir(parents=True, exist_ok=True)
+        (work / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        for result in results:
+            _write(work / "results", result)
+        argv = ["--plan", str(work / "plan.json"), "--results", str(work / "results")]
+        return report.main([*argv, "--state-dir", str(records), "--write"])
+
+    def decided() -> dict:
+        return gate.decide(
+            gate.read_lines(records, "2026-11-26"),
+            commit=commit,
+            today="2026-11-26",
+            claims={"openai_agents": 2},
+            runs=gate.read_runs(records),
+        )
+
+    # A watching point that fails is one of the run's lines, and stops nothing.
+    watched = _published(_TOP)
+    morning = {**_release_plan(watched), "partial": False}
+    results = (_result(_FLOOR), _result(_TOP), _result(watched, "fail"))
+    assert run(morning, "1", *results) == 0
+    listed = gate.read_runs(records)
+    assert [(e["id"], e["attempt"], e["red"], e["points"]) for e in listed] == [
+        ("1", "1", False, 3)
+    ]
+    assert listed[0]["scope"] == "all" and listed[0]["ref"] == "refs/heads/main"
+    assert decided()["pass"] is True
+
+    # Later the same day the index lists nothing: no point, a red run, not one line.
+    evening = {**_plan(), "partial": False, "cutoff": "2026-11-26T21:00:00Z"}
+    evening["adapters"] = {"openai_agents": {**morning["adapters"]["openai_agents"]}}
+    evening["adapters"]["openai_agents"]["problems"] = ["no release could be listed"]
+    assert run(evening, "2") == report.RED_EXIT
+    assert [(e["id"], e["red"], e["points"]) for e in gate.read_runs(records)] == [
+        ("1", False, 3),
+        ("2", True, 0),
+    ]
+    assert len(gate.read_lines(records, "2026-11-26")) == 3, "the second run wrote no line"
+    stopped = decided()
+    assert stopped["pass"] is False and "ended red" in stopped["reasons"][0]
+
+    # The same run and attempt again is one entry.
+    assert run(evening, "2") == report.RED_EXIT
+    assert len(gate.read_runs(records)) == 2
+
+    # Every job of the first run run again the next day: a second attempt with a start of
+    # its own. Both attempts stay listed, the first one's lines are still lines of a run
+    # the list knows, and the newest thing the commit said is green again.
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    again = {**morning, "cutoff": "2026-11-27T08:00:00Z"}
+    assert run(again, "1", *results) == 0
+    assert [(e["id"], e["attempt"], e["date"]) for e in gate.read_runs(records)] == [
+        ("1", "1", "2026-11-26"),
+        ("2", "1", "2026-11-26"),
+        ("1", "2", "2026-11-27"),
+    ]
+    tomorrow = gate.decide(
+        gate.read_lines(records, "2026-11-27"),
+        commit=commit,
+        today="2026-11-27",
+        claims={"openai_agents": 2},
+        runs=gate.read_runs(records),
+    )
+    assert tomorrow["pass"] is True, tomorrow["reasons"]
+
+    # The failed jobs of yesterday evening's run, run again now: written with yesterday's
+    # plan, after today's entry. Nothing already listed is damage for being dated later.
+    assert run(evening, "2") == report.RED_EXIT
+    assert [(e["id"], e["attempt"], e["date"]) for e in gate.read_runs(records)] == [
+        ("1", "1", "2026-11-26"),
+        ("2", "1", "2026-11-26"),
+        ("1", "2", "2026-11-27"),
+        ("2", "2", "2026-11-26"),
+    ]
+    still = gate.decide(
+        gate.read_lines(records, "2026-11-27"),
+        commit=commit,
+        today="2026-11-27",
+        claims={"openai_agents": 2},
+        runs=gate.read_runs(records),
+    )
+    assert still["pass"] is True, still["reasons"]
+
+
+def _entry(day: str, run_id: str = "1", **more) -> dict:
+    listed = {**_RUN, "id": run_id, "date": day, "scope": "all", "red": False, "points": 2}
+    kept = (*report._RUN_KEPT, "red", "points")
+    return {k: v for k, v in {**listed, **more}.items() if k in kept}
+
+
+_NOW = {**_RUN, "id": "9", "date": "2026-12-04", "scope": "all", "red": False, "points": 2}
+
+
+def _run_list(before: object, run: dict, now: str | None = None) -> list[dict]:
+    """`report.run_list` written on the run's own day, unless a test says another."""
+    return report.run_list(before, run, now=now or run["date"])
+
+
+def test_the_list_of_runs_keeps_a_week_and_is_not_capped():
+    before = [_entry("2026-11-26"), _entry("2026-11-27", "2"), _entry("2026-12-04", "3")]
+    assert [e["id"] for e in _run_list(before, _NOW)] == ["2", "3", "9"], "seven days"
+    many = [_entry("2026-12-03", f"r{n}") for n in range(300)]
+    assert len(_run_list(many, _NOW)) == 301, "as many as there were, however many"
+    assert [e["id"] for e in _run_list(None, _NOW)] == ["9"], "no list yet is no damage"
+    # Failed jobs of an older run, run again after a newer run has written: the newer
+    # run's entry is dated after this one, and is as good an entry as it was.
+    newer = _entry("2026-12-05", "n")
+    assert _run_list([newer], _NOW) == [newer, _run_list([], _NOW)[0]]
+
+
+@pytest.mark.parametrize(
+    "damaged",
+    [
+        "not a list",
+        [3],
+        [{"id": "7"}],
+        [_entry("2026-12-03", red="no")],
+        [_entry("")],
+        [_entry("soon")],
+        [{"unreadable_since": "9999-12-31"}],
+        [{"unreadable_since": 5}],
+    ],
+    ids=["text", "number", "half", "red", "undated", "words", "mark-future", "mark-type"],
+)
+def test_a_damaged_entry_is_not_dropped_by_the_next_run_and_ages_out_like_any_other(damaged):
+    """It may have been the run that said a commit is not fit to release. The run that
+    comes along next must not be what makes the gate forget it."""
+    kept = _run_list(damaged, _NOW)
+    assert kept == [{"unreadable_since": "2026-12-04"}, kept[-1]] and kept[-1]["id"] == "9"
+    assert not gate.entry_ok(kept[0]) and gate.entry_ok(kept[-1])
+    week = _run_list(kept, {**_NOW, "id": "10", "date": "2026-12-11"})
+    assert week[0] == {"unreadable_since": "2026-12-04"}, "still there a week later"
+    gone = _run_list(week, {**_NOW, "id": "11", "date": "2026-12-12"})
+    assert [e.get("id") for e in gone] == ["10", "11"]
+
+
+def test_a_mark_is_dated_by_the_newest_day_the_list_knows_and_the_gate_stops_on_it():
+    """A green run, then a red run that planned nothing, both at one commit. The red run's
+    entry is damaged. Failed jobs of a run two weeks old are then run again: that run is
+    dated by its old plan, and a mark dated by it would be dropped by the next ordinary
+    run, leaving the green run to speak for the commit."""
+    green = _entry("2026-12-03", "g", started_at="2026-12-03T10:00:00Z")
+    red = _entry("2026-12-03", "r", started_at="2026-12-03T20:00:00Z", red="true", points=0)
+    old_run = {**_NOW, "id": "o", "attempt": "2", "date": "2026-11-19"}
+    after_old = _run_list([green, red], old_run)
+    assert after_old[:2] == [green, {"unreadable_since": "2026-12-03"}], "not 19 Nov"
+    after_next = _run_list(after_old, {**_NOW, "id": "n", "scope": "partial"})
+    assert {"unreadable_since": "2026-12-03"} in after_next and green in after_next
+    decision = gate.decide(
+        [],
+        commit=green["sdk_commit"],
+        today="2026-12-04",
+        claims={"openai_agents": 2},
+        runs=after_next,
+    )
+    assert decision == {
+        "pass": False,
+        "run": None,
+        "reasons": ["the list of runs in `state.json` of the records cannot be read"],
+    }
+    # A mark already there keeps its day, and one dated after everything known is reset.
+    kept = _run_list([{"unreadable_since": "2026-12-01"}, green], old_run)
+    assert kept[0] == {"unreadable_since": "2026-12-01"}
+    reset = _run_list([{"unreadable_since": "2026-12-09"}, green], old_run)
+    assert reset[0] == {"unreadable_since": "2026-12-03"}
+    # And a run newer than everything listed dates the mark itself.
+    newest = _run_list([{"id": "half"}, _entry("2026-12-01", "e")], _NOW)
+    assert newest[0] == {"unreadable_since": "2026-12-04"}
+
+
+def test_a_mark_is_dated_by_the_day_it_is_written_when_the_list_knows_no_newer_day():
+    """The only entry the list holds is the damaged one, and the next run to write is the
+    second attempt of a run two weeks old. Nothing in the list says what day it is. The
+    mark is dated by the day it is written, so it is still there when the next run of
+    today comes, and the red run it stands for is not forgotten."""
+    red = _entry("2026-12-03", "r", red="true", points=0)
+    old_run = {**_NOW, "id": "o", "attempt": "2", "date": "2026-11-19"}
+    after_old = _run_list([red], old_run, now="2026-12-03")
+    assert after_old[0] == {"unreadable_since": "2026-12-03"}, "not 19 Nov"
+    today = {**_NOW, "id": "g", "attempt": "2", "date": "2026-12-03"}
+    after_today = _run_list(after_old, today, now="2026-12-03")
+    assert after_today[0] == {"unreadable_since": "2026-12-03"}
+    assert [entry.get("id") for entry in after_today] == [None, "g"], "the old run aged out"
+    # A clock behind the run's own day does not date a mark before the run.
+    assert _run_list([{"id": "half"}], _NOW, now="2026-12-01")[0] == {
+        "unreadable_since": "2026-12-04"
+    }
+
+
+def _stamped_line(day: str, points: object) -> str:
+    return json.dumps({"schema": 2, "key": "k", "run": {"date": day, "points": points}})
+
+
+def test_a_list_missing_beside_lines_written_with_one_was_removed(tmp_path):
+    folder = tmp_path / "records/2026/12"
+    folder.mkdir(parents=True)
+    kept = lambda: report.list_was_kept(tmp_path, ["2026-12-04", "not a day"])  # noqa: E731
+    assert kept() is False, "no records at all"
+    before = json.dumps({"schema": 2, "key": "k", "run": {"date": "2026-12-03"}})
+    (folder / "03.jsonl").write_text(f"{before}\nnot json\n[1]\n", encoding="utf-8")
+    assert kept() is False, "lines from before the list existed say nothing"
+    (folder / "03.jsonl").write_text(_stamped_line("2026-12-03", True) + "\n", encoding="utf-8")
+    assert kept() is False, "a stamp that is not a count is not one"
+    (folder / "03.jsonl").write_text(_stamped_line("2026-12-03", 2) + "\n", encoding="utf-8")
+    assert kept() is True
+    (folder / "03.jsonl").rename(tmp_path / "records/2026/11.jsonl")
+    (tmp_path / "records/2026/11").mkdir()
+    (tmp_path / "records/2026/11.jsonl").rename(tmp_path / "records/2026/11/27.jsonl")
+    assert kept() is True, "a week back"
+    (tmp_path / "records/2026/11/27.jsonl").rename(tmp_path / "records/2026/11/26.jsonl")
+    assert kept() is False, "and no further"
+
+
+@pytest.mark.parametrize("damage", ["no key", "null", "empty state", "no file"])
+def test_a_removed_list_is_not_started_again_from_nothing(tmp_path, monkeypatch, damage):
+    """A red run, then a red run that planned nothing, at one commit. The list is taken
+    out of the state. The failed jobs of the first run are run again and pass. Read as
+    "no list yet", the state would list that second attempt alone, and the commit's
+    newest word would be green."""
+    monkeypatch.setattr(report.GitHub, "_api", lambda self, method, path, payload=None: [])
+    monkeypatch.setattr(report.GitHub, "do", lambda self, what, *rest: None)
+    for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "GITHUB_REPOSITORY"):
+        monkeypatch.delenv(name, raising=False)
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("GITHUB_SHA", commit)
+    records = tmp_path / "records"
+    records.mkdir()
+
+    def run(plan: dict, run_id: str, attempt: str, *results: dict) -> int:
+        monkeypatch.setenv("GITHUB_RUN_ID", run_id)
+        monkeypatch.setenv("GITHUB_RUN_ATTEMPT", attempt)
+        work = tmp_path / f"work-{len(list(tmp_path.iterdir()))}"
+        (work / "results").mkdir(parents=True)
+        (work / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        for result in results:
+            _write(work / "results", result)
+        argv = ["--plan", str(work / "plan.json"), "--results", str(work / "results")]
+        return report.main([*argv, "--state-dir", str(records), "--write"])
+
+    first = {**_plan(_FLOOR, _TOP), "partial": False}
+    assert run(first, "1", "1", _result(_FLOOR, "fail"), _result(_TOP)) == report.RED_EXIT
+    nothing = {**_plan(), "partial": False, "cutoff": "2026-11-26T21:00:00Z"}
+    nothing["adapters"]["openai_agents"]["problems"] = ["no release could be listed"]
+    assert run(nothing, "2", "1") == report.RED_EXIT
+    assert [entry["id"] for entry in gate.read_runs(records)] == ["1", "2"]
+
+    state_file = records / "state.json"
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    if damage == "no key":
+        state.pop("runs")
+    elif damage == "null":
+        state["runs"] = None
+    elif damage == "empty state":
+        state = {}
+    state_file.write_text(json.dumps(state), encoding="utf-8")
+    if damage == "no file":
+        state_file.unlink()
+
+    # The first run to write after that is the second attempt of a run three weeks old,
+    # dated by its old plan. The lines that show there was a list are a week and more
+    # after that date; they are found from the day it is, not from the day of the plan.
+    class TheDayAfter(datetime):
+        @classmethod
+        def now(cls, tz=None):  # noqa: ANN001, ANN206
+            return datetime(2026, 11, 27, 9, 0, tzinfo=tz)
+
+    monkeypatch.setattr(report, "datetime", TheDayAfter)
+    old = {**_plan(), "partial": False, "cutoff": "2026-11-05T07:00:00Z"}
+    old["adapters"]["openai_agents"]["problems"] = ["no release could be listed"]
+    assert run(old, "0", "2") == report.RED_EXIT
+    assert [(e.get("unreadable_since"), e.get("id")) for e in gate.read_runs(records)] == [
+        ("2026-11-27", None),
+        (None, "0"),
+    ]
+
+    assert run(first, "1", "2", _result(_FLOOR), _result(_TOP)) == 0
+    listed = gate.read_runs(records)
+    assert "unreadable_since" in listed[0] and [e.get("id") for e in listed[1:]] == ["1"]
+    decision = gate.decide(
+        gate.read_lines(records, "2026-11-26"),
+        commit=commit,
+        today="2026-11-26",
+        claims={"openai_agents": 2},
+        runs=listed,
+    )
+    assert decision["reasons"] == ["the list of runs in `state.json` of the records cannot be read"]
+
+
+def test_the_list_of_runs_says_which_schedule_each_run_was_of():
+    run = {**_RUN, "scope": "all", "red": False, "points": 6}
+    listed = report.run_list(None, {**run, "cadence": "weekly"}, now=_RUN["date"])
+    assert listed[-1]["cadence"] == "weekly" and gate.entry_ok(listed[-1])
+    odd = {**listed[-1], "cadence": "hourly", "id": "9"}
+    kept = report.run_list([odd], {**run, "cadence": "daily"}, now=_RUN["date"])
+    assert kept[0] == {"unreadable_since": _RUN["date"]}, "a schedule there is not is damage"
+    assert kept[-1]["cadence"] == "daily" and gate.entry_ok(kept[-1])
+
+
+def test_a_weekly_run_is_told_it_cannot_rehearse_the_gate():
+    run = {**_RUN, "scope": "all", "ref": gate.MAIN_REF, "cadence": "weekly"}
+    said = report.gate_rehearsal({"points": []}, {}, run)
+    assert "This run cannot say" in said and "ask about the tested ranges" in said
+
+
+# --- a run that is behind is history -------------------------------------------------
+
+_LISTED_RUN = {
+    "id": "5",
+    "attempt": "1",
+    "started_at": "2026-11-27T19:40:00Z",
+    "date": "2026-11-27",
+    "scope": "all",
+    "cadence": "daily",
+    "ref": "refs/heads/main",
+    "sdk_commit": "c" * 40,
+    "url": "https://example.invalid/runs/5",
+    "red": False,
+    "points": 2,
+}
+_MINE = {**_RUN, "scope": "all", "cadence": "daily", "sdk_commit": "c" * 40}
+
+
+@pytest.mark.parametrize(
+    ("listed", "attempt", "tip", "said"),
+    [
+        ([_LISTED_RUN], "1", "c" * 40, "a run planned after this one has already reported"),
+        ([{**_LISTED_RUN, "scope": "partial"}], "1", "c" * 40, "a run planned after this one"),
+        ([{**_LISTED_RUN, "cadence": "weekly"}], "1", "c" * 40, ""),
+        (
+            [{k: v for k, v in _LISTED_RUN.items() if k != "cadence"}],
+            "1",
+            "c" * 40,
+            "a run planned",
+        ),
+        ([{**_LISTED_RUN, "ref": "refs/heads/other"}], "1", "c" * 40, ""),
+        (
+            [{**_LISTED_RUN, "started_at": "2026-11-25T19:40:00Z", "date": "2026-11-25"}],
+            "1",
+            "",
+            "",
+        ),
+        (
+            [{**_LISTED_RUN, "started_at": _RUN["started_at"], "id": "1", "attempt": "2"}],
+            "1",
+            "",
+            "",
+        ),
+        ([{**_LISTED_RUN, "red": "no"}, {"unreadable_since": "2026-11-27"}, "x"], "1", "", ""),
+        ("gone", "1", "", ""),
+        (None, "1", "d" * 40, ""),
+        (None, "", "d" * 40, ""),
+        (None, "2", "c" * 40, ""),
+        (None, "2", "d" * 40, "no longer the tip of its branch"),
+        (None, "3", "", "what its branch points at now is not known"),
+        (None, "2", None, "what its branch points at now is not known"),
+    ],
+    ids=[
+        "a-newer-run",
+        "a-newer-run-of-one-adapter",
+        "a-newer-weekly-run",
+        "a-newer-run-from-before-cadences",
+        "a-newer-run-of-another-branch",
+        "an-older-run",
+        "another-attempt-of-this-run",
+        "entries-that-cannot-be-read",
+        "a-list-that-is-gone",
+        "first-attempt-off-the-tip",
+        "no-attempt-said",
+        "again-at-the-tip",
+        "again-off-the-tip",
+        "again-tip-unknown",
+        "again-tip-not-given",
+    ],
+)
+def test_which_run_is_behind(listed, attempt, tip, said):
+    reason = report.behind({"runs": listed}, {**_MINE, "attempt": attempt}, tip)
+    assert (said in reason) if said else reason == "", reason
+    weekly = report.behind({"runs": listed}, {**_MINE, "attempt": "1", "cadence": "weekly"}, "c")
+    if listed == [{**_LISTED_RUN, "cadence": "weekly"}]:
+        assert weekly, "and a weekly run is behind a newer weekly run"
+
+
+def _behind_world(tmp_path, monkeypatch, now: str = "2026-11-27"):
+    """One records folder, runs through `report.main`, and what was done to issues."""
+    done: list[str] = []
+    monkeypatch.setattr(report.GitHub, "_api", lambda self, method, path, payload=None: [])
+    monkeypatch.setattr(report.GitHub, "do", lambda self, what, *rest: done.append(what))
+    for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
+        monkeypatch.delenv(name, raising=False)
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("GITHUB_SHA", commit)
+    monkeypatch.setenv("COMPAT_TIP", commit)
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):  # noqa: ANN001, ANN206
+            return datetime.fromisoformat(f"{now}T09:00:00").replace(tzinfo=tz)
+
+    monkeypatch.setattr(report, "datetime", Now)
+    records = tmp_path / "records"
+    records.mkdir()
+
+    def run(day: str, run_id: str, attempt: str, *results: dict, **more: object) -> int:
+        monkeypatch.setenv("GITHUB_RUN_ID", run_id)
+        monkeypatch.setenv("GITHUB_RUN_ATTEMPT", attempt)
+        points = [{k: v for k, v in r.items() if k in {*_FLOOR, "python"}} for r in results]
+        plan = {**_plan(*points), "partial": False, "cutoff": f"{day}T19:40:00Z", **more}
+        plan["scope"] = {
+            "cadence": "daily",
+            "partial": False,
+            "covers": {"framework": ["openai_agents"]},
+            "builds": {},
+            "declared": {"framework": ["openai_agents"]},
+        }
+        work = tmp_path / f"work-{len(list(tmp_path.iterdir()))}"
+        (work / "results").mkdir(parents=True)
+        (work / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        for result in results:
+            _write(work / "results", result)
+        argv = ["--plan", str(work / "plan.json"), "--results", str(work / "results")]
+        return report.main([*argv, "--state-dir", str(records), "--write"])
+
+    def state() -> dict:
+        return json.loads((records / "state.json").read_text(encoding="utf-8"))
+
+    return run, state, done, records
+
+
+def test_a_run_behind_a_later_one_writes_nothing_over_it_and_forgets_nothing(
+    tmp_path, monkeypatch, capsys
+):
+    """Yesterday's run failed and opened an issue; today's passed. Then the failed jobs of
+    yesterday's run are run again. Its plan is yesterday's: as the newest word it would put
+    yesterday's results over today's, reopen what today settled, and forget what today's
+    plan added."""
+    run, state, done, records = _behind_world(tmp_path, monkeypatch)
+    minor = _point("minor_newest", "0.22.3", line="0.22")
+    assert run("2026-11-26", "1", "1", _result(_FLOOR), _result(_TOP, "fail")) == report.RED_EXIT
+    assert [what.split()[0] for what in done] == ["open"]
+    assert run("2026-11-27", "2", "1", _result(_FLOOR), _result(_TOP), _result(minor)) == 0
+    today = state()
+    page = (records / "site" / "main" / "README.md").read_text(encoding="utf-8")
+    assert today["points"]["openai_agents--claim_top"]["last"]["outcome"] == "pass"
+    assert "openai_agents--minor_newest--0.22" in today["points"]
+    done.clear()
+    capsys.readouterr()
+
+    # Its plan could not plan something, too: a problem with the run itself, which is not
+    # this run's to put on the health issue any more.
+    again = (_result(_FLOOR, "fail"), _result(_TOP, "fail"))
+    problem = {"unplanned": ["cli: the npm registry could not be read"]}
+    assert run("2026-11-26", "1", "2", *again, **problem) == report.RED_EXIT, "its own verdict"
+    after = state()
+    assert [(e["id"], e["attempt"]) for e in after["runs"]] == [("1", "1"), ("2", "1"), ("1", "2")]
+    assert {k: v for k, v in after.items() if k != "runs"} == {
+        k: v for k, v in today.items() if k != "runs"
+    }, "the point today's plan added is still there, and no row went back a day"
+    assert not [what for what in done if what.split()[0] in ("open", "close", "reopen", "comment")]
+    assert (records / "site" / "main" / "README.md").read_text(encoding="utf-8") == page
+    path = records / "records" / "2026" / "11" / "26.jsonl"
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 4, "both attempts are on record"
+    said = capsys.readouterr().out
+    assert "### This run is behind" in said
+    assert "a run planned after this one has already reported" in said
+    assert "(2 of its 2 results are on its lines only)" in said
+
+    # The same plan as the newest word: what it could not plan is on the health issue, and
+    # what it no longer makes a point of is forgotten.
+    assert run("2026-11-28", "3", "1", _result(_FLOOR), _result(_TOP), **problem) == 0
+    assert done == ["open Compatibility: daily run health"]
+    assert "openai_agents--minor_newest--0.22" not in state()["points"]
+
+
+def test_a_run_started_again_off_the_tip_says_what_only_it_knows(tmp_path, monkeypatch, capsys):
+    """The run left no result for a point; the branch moved on; its failed jobs are run
+    again and the release fails. No later run has spoken: this is the newest knowledge
+    there is, and dropping it would let the release leave every later run untested."""
+    run, state, done, _ = _behind_world(tmp_path, monkeypatch, now="2026-11-26")
+    minor = _point("minor_newest", "0.22.3", line="0.22")
+    first = (_result(_FLOOR), _result(_TOP, "harness_error"), _result(minor))
+    assert run("2026-11-26", "1", "1", *first) == report.RED_EXIT
+    done.clear()
+    monkeypatch.setenv("COMPAT_TIP", "f" * 40)
+    # Its plan, made again by the old code, no longer makes the minor point.
+    assert run("2026-11-26", "1", "2", _result(_FLOOR), _result(_TOP, "fail")) == report.RED_EXIT
+    now = state()
+    assert now["points"]["openai_agents--claim_top"]["last"]["outcome"] == "fail"
+    assert now["points"]["openai_agents--claim_top"]["last_checked"]["outcome"] == "fail"
+    assert "openai_agents--minor_newest--0.22" in now["points"], "and nothing is forgotten"
+    assert [key.split("|")[0] for key in now["failing"]] == ["openai_agents"]
+    assert [what.split()[0] for what in done] == ["open"], "the adapter's issue, and no other"
+    said = capsys.readouterr().out
+    assert "no longer the tip of its branch" in said and "(0 of its 2 results" in said
+    # At the tip it is a run like any other, and forgets what its plan no longer makes.
+    monkeypatch.setenv("COMPAT_TIP", "0123456789abcdef0123456789abcdef01234567")
+    assert run("2026-11-26", "1", "3", _result(_FLOOR), _result(_TOP, "fail")) == report.RED_EXIT
+    assert "openai_agents--minor_newest--0.22" not in state()["points"]
+    assert "This run is behind" not in capsys.readouterr().out
+
+
+def test_a_release_only_a_run_that_is_behind_saw_failing_is_run_again(tmp_path, monkeypatch):
+    """Yesterday's run left no result for the newest tested release. Today a newer patch
+    took the point over and passes. Yesterday's failed jobs are then run again, and the
+    older patch fails: no point runs it any more, and only this run knows."""
+    run, state, done, _ = _behind_world(tmp_path, monkeypatch)
+    patch = _point("claim_top", "0.23.2")
+    assert run("2026-11-26", "1", "1", _result(_FLOOR), _result(_TOP, "harness_error")) == (
+        report.RED_EXIT
+    )
+    assert run("2026-11-27", "2", "1", _result(_FLOOR), _result(patch)) == 0
+    before = state()
+    assert before.get("displaced") in (None, {}) and before.get("failing") in (None, {})
+    old = _result({**_TOP, "python": "3.14"}, "fail")
+    assert run("2026-11-26", "1", "2", _result(_FLOOR), old) == report.RED_EXIT
+    after = state()
+    assert after["points"]["openai_agents--claim_top"]["last"]["targets"] == patch["targets"]
+    assert after["displaced"] == {
+        "openai_agents": [
+            {
+                "key": "openai_agents--displaced--0.23.1-py3.14",
+                "targets": {"openai-agents": "0.23.1"},
+                "python": "3.14",
+                "failed_on": "2026-11-26",
+            }
+        ]
+    }
+    assert list(after["failing"].values()) == ["2026-11-26"]
+    # Seen again by another attempt of the same run, it is remembered once.
+    assert run("2026-11-26", "1", "3", _result(_FLOOR), old) == report.RED_EXIT
+    assert state()["displaced"] == after["displaced"]
+    # A release it saw passing, or failing where the point still runs that release, or one
+    # above the range, is nothing only it knows.
+    assert run("2026-11-27", "2", "1", _result(_FLOOR), _result(patch)) == 0
+    settled = state()
+    for outcome, which in (("pass", _TOP), ("fail", patch), ("fail", _ABOVE)):
+        stale = _result({**which, "python": "3.14"}, outcome)
+        run("2026-11-26", "1", "5", _result(_FLOOR), stale)
+        assert state()["displaced"] == settled["displaced"], (outcome, which["key"])
+    # Nor is the floor, which fails with the packages of its own time: another finding,
+    # with a count of its own.
+    older = _result({**_point("floor", "0.21.0"), "python": "3.10"}, "fail")
+    run("2026-11-26", "1", "6", older, _result(_TOP))
+    assert state()["displaced"] == settled["displaced"]
+    assert state()["points"]["openai_agents--floor"]["last"]["targets"] == _FLOOR["targets"]
+
+
+def test_what_a_run_that_is_behind_leaves_alone(tmp_path):
+    """The facts of how things stand now: which kinds last completed, which build the
+    pages are of, the last scheduled start, the published release, and what is remembered
+    of releases its plan made no point of."""
+    plan = {**_plan(_FLOOR, _TOP), "partial": False}
+    plan["scope"] = {
+        "cadence": "daily",
+        "partial": False,
+        "covers": {"framework": ["openai_agents"]},
+    }
+    plan["published"] = {"version": "9.9.9", "ref": "v9.9.9", "commit": "c", "adapters": {}}
+    remembered = {
+        "key": "openai_agents--displaced--0.22.9-py3.14",
+        "targets": {"openai-agents": "0.22.9"},
+        "python": "3.14",
+        "failed_on": "2026-11-20",
+    }
+    state = {
+        "points": {},
+        "kinds": {"framework": {"last_complete": "2026-11-27", "points": 9}},
+        "versions": {"main": {"version": "0.7.0b2", "commit": "n" * 40, "date": "2026-11-27"}},
+        "last_scheduled": "2026-11-27T19:40:00Z",
+        "release": "0.7.0b1",
+        "displaced": {"openai_agents": [remembered]},
+        "failing": {"openai_agents|3.14|{}": "2026-11-20", "langgraph|3.14|{}": "2026-11-21"},
+    }
+    run = {**_RUN, "event": "schedule", "cadence": "daily", "sdk_commit": "o" * 40}
+    results = _results(_result(_FLOOR), _result(_TOP))
+    late = report.next_state(state, results, run, tmp_path, plan, late=True)
+    for name in ("kinds", "versions", "last_scheduled", "release", "displaced", "failing"):
+        assert late[name] == state[name], name
+    assert late["retired"] == [] and late["_forget"] == [] and late["_older"] == []
+    acting = report.next_state(state, results, run, tmp_path, plan)
+    assert acting["kinds"]["framework"]["last_complete"] == run["date"]
+    assert acting["versions"]["main"]["commit"] == "o" * 40
+    assert acting["last_scheduled"] == run["started_at"] and acting["release"] == "9.9.9"
+    assert acting["displaced"] == {} and list(acting["failing"]) == ["langgraph|3.14|{}"]
+    # With no page yet, it says its own build: there is nothing later to keep.
+    first = report.next_state({}, results, run, tmp_path, plan, late=True)
+    assert first["versions"]["main"]["commit"] == "o" * 40
+
+
+def test_a_run_that_is_behind_has_no_say_about_the_run_itself():
+    plan = {**_plan(_FLOOR, _TOP), "partial": False}
+    results = _results(_result(_FLOOR), _result(_TOP))
+    keys = [issue["key"] for issue in report.wanted_issues(plan, results, {}, _RUN)]
+    assert keys == ["openai_agents", "health", "run-died"]
+    late = [issue["key"] for issue in report.wanted_issues(plan, results, {}, _RUN, late=True)]
+    assert late == ["openai_agents"]
+
+
+def test_a_run_that_is_behind_speaks_only_for_a_subject_it_is_the_newest_word_on():
+    """An issue is rewritten whole from what the run found. Where a later run has spoken
+    for one of the subject's points, this run's rewrite would drop what that run found."""
+    plan = {**_plan(_FLOOR, _TOP), "partial": False}
+    other = {**_TOP, "key": "langgraph--claim_top", "adapter": "langgraph", "subject": "langgraph"}
+    remembered = {"point": {**_TOP, "kind": "framework", "subject": "pydantic_ai"}, "last": {}}
+    state = {"points": {"pydantic_ai--claim_top": remembered}}
+    results = _results(_result(_FLOOR), _result(_TOP), _result(other))
+
+    def keys(**how: object) -> list[str]:
+        return [i["key"] for i in report.wanted_issues(plan, results, state, _RUN, **how)]
+
+    assert keys() == ["langgraph", "openai_agents", "pydantic_ai", "health", "run-died"]
+    # Behind: what it ran, and not a subject it only remembers.
+    assert keys(late=True) == ["langgraph", "openai_agents"]
+    # A later run has spoken for one of the adapter's two points: not that subject either.
+    said = _results(_result(_FLOOR), _result(other))
+    late = report.wanted_issues(plan, said, state, _RUN, late=True, quiet={"openai_agents"})
+    assert [issue["key"] for issue in late] == ["langgraph"]
+
+
+def test_the_workflow_tells_the_report_what_its_branch_points_at_now():
+    text = (Path(__file__).resolve().parents[3] / ".github/workflows/compat.yml").read_text(
+        encoding="utf-8"
+    )
+    assert 'export COMPAT_TIP="$(git ls-remote origin "$GITHUB_REF"' in text
+    # The whole ref and no other: `ls-remote` also lists a branch whose name ends in it.
+    assert """awk -v ref="$GITHUB_REF" '$2 == ref { print $1; exit }')\"""" in text
+
+
+def test_what_the_weekly_run_found_wrong_with_itself_is_kept_for_the_daily_run(
+    tmp_path, monkeypatch
+):
+    """Through `main`: the weekly run writes no issue, so what it could not plan has to be
+    in the state for the daily run to say."""
+    posted: list[dict] = []
+    monkeypatch.setattr(report.GitHub, "_api", lambda self, method, path, payload=None: [])
+    monkeypatch.setattr(
+        report.GitHub, "do", lambda self, what, method, path, payload: posted.append(payload)
+    )
+    for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    records = tmp_path / "records"
+    records.mkdir()
+
+    def run(run_id: str, plan: dict, *results: dict) -> int:
+        monkeypatch.setenv("GITHUB_RUN_ID", run_id)
+        work = tmp_path / f"work-{run_id}"
+        (work / "results").mkdir(parents=True)
+        (work / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        for result in results:
+            _write(work / "results", result)
+        argv = ["--plan", str(work / "plan.json"), "--results", str(work / "results")]
+        return report.main([*argv, "--state-dir", str(records), "--write"])
+
+    weekly = {**_plan(), "partial": False, "cadence": "weekly", "adapters": {}}
+    weekly["unplanned"] = ["devbranch: the head of langgraph could not be read"]
+    weekly["scope"] = {"cadence": "weekly", "partial": False, "covers": {"devbranch": []}}
+    assert run("1", weekly) == 0
+    state = json.loads((records / "state.json").read_text(encoding="utf-8"))
+    assert state["health"] == {
+        "weekly": {
+            "date": "2026-11-26",
+            "marks": [["unplanned", "devbranch: the head of langgraph could not be read"]],
+        }
+    }
+    assert posted == [], "and it writes no issue itself"
+    daily = {**_plan(_FLOOR, _TOP), "partial": False, "cutoff": "2026-11-27T19:40:00Z"}
+    assert run("2", daily, _result(_FLOOR), _result(_TOP)) == 0
+    assert (
+        json.loads((records / "state.json").read_text(encoding="utf-8"))["health"]
+        == (state["health"])
+    ), "kept until the weekly run says otherwise"
+    # The weekly run of the week before, started again: what it could not plan then is not
+    # what the weekly run last found.
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    stale = {**weekly, "cutoff": "2026-11-19T19:40:00Z", "unplanned": ["devbranch: old news"]}
+    monkeypatch.setenv("COMPAT_TIP", "")
+    assert run("0", stale) == 0
+    assert (
+        json.loads((records / "state.json").read_text(encoding="utf-8"))["health"]
+        == (state["health"])
+    )
+    (opened,) = [payload for payload in posted if "compat-key: health" in payload.get("body", "")]
+    assert (
+        "From the weekly run of `2026-11-26`: `unplanned`: `devbranch: the head of langgraph "
+        "could not be read`" in opened["body"]
+    )
+
+
+# --- what a later run has spoken for is told by the run, not by the day ---------------
+
+_C, _OTHER = "c" * 40, "a" * 40
+_AT = "2026-11-26T19:40:00Z"
+_LAST = {"date": "2026-11-26", "run": [_AT, "5"], "commit": _C}
+
+
+@pytest.mark.parametrize(
+    ("last", "started", "run_id", "commit", "spoken"),
+    [
+        # The same build: the word planned later is the later one.
+        (_LAST, _AT, "5", _C, False),
+        (_LAST, "2026-11-26T19:30:00Z", "9", _C, True),
+        (_LAST, "2026-11-26T19:40:00Z", "4", _C, True),
+        (_LAST, "2026-11-26T19:50:00Z", "1", _C, False),
+        (_LAST, "2026-11-27T08:00:00Z", "5", _C, False),
+        (_LAST, "2026-11-25T08:00:00Z", "5", _C, True),
+        # Another build: the run created later built the newer commit, whenever either
+        # was planned.
+        (_LAST, "2026-11-27T08:00:00Z", "1", _OTHER, True),
+        (_LAST, "2026-11-25T08:00:00Z", "1", _OTHER, True),
+        (_LAST, "2026-11-27T08:00:00Z", "6", _OTHER, False),
+        (_LAST, "2026-11-25T08:00:00Z", "6", _OTHER, False),
+        (_LAST, "2026-11-25T08:00:00Z", "10", _OTHER, False),
+        ({**_LAST, "run": [_AT, "10"]}, "2026-11-27T08:00:00Z", "9", _OTHER, True),
+        ({**_LAST, "commit": None}, "2026-11-27T08:00:00Z", "1", _C, True),
+        ({**_LAST, "commit": None}, "2026-11-27T08:00:00Z", "6", _C, False),
+        # Its own earlier attempt is the same build, whatever the point kept of the commit.
+        ({**_LAST, "commit": None}, "2026-11-27T08:00:00Z", "5", _C, False),
+        ({**_LAST, "commit": None}, "2026-11-25T08:00:00Z", "5", _C, True),
+        # Written before the run was kept on a point: by the day.
+        ({}, _AT, "5", _C, False),
+        ({"date": "2026-11-26"}, "2026-11-25T19:40:00Z", "1", _C, True),
+        ({"date": "2026-11-26"}, "2026-11-26T19:40:00Z", "1", _C, True),
+        ({"date": "2026-11-26"}, "2026-11-27T19:40:00Z", "1", _C, False),
+        ({"date": "2026-11-26", "commit": _OTHER}, "2026-11-27T19:40:00Z", "1", _C, False),
+        # A name that is not a pair of texts is no name.
+        ({**_LAST, "run": ["x"]}, "2026-11-27T19:40:00Z", "1", _C, False),
+        ({**_LAST, "run": "2026-11-28"}, "2026-11-26T19:40:00Z", "1", _C, True),
+        ({**_LAST, "run": [5, 6]}, "2026-11-27T19:40:00Z", "1", _OTHER, False),
+        ({**_LAST, "run": [_AT, 6]}, "2026-11-26T19:40:00Z", "1", _C, True),
+        ({**_LAST, "run": [_AT, 6]}, "2026-11-27T19:40:00Z", "1", _OTHER, False),
+        ({**_LAST, "run": [6, "5"]}, "2026-11-27T19:40:00Z", "5", _C, False),
+    ],
+    ids=[
+        "same-build-its-own-attempt",
+        "same-build-planned-later-the-same-day",
+        "same-build-planned-at-the-same-instant-with-a-later-id",
+        "same-build-planned-earlier-the-same-day",
+        "same-build-its-own-attempt-planned-earlier",
+        "same-build-its-own-attempt-planned-later",
+        "another-build-created-later-planned-earlier",
+        "another-build-created-later-planned-later",
+        "another-build-created-earlier-planned-earlier",
+        "another-build-created-earlier-planned-later",
+        "another-build-created-earlier-with-a-shorter-id",
+        "another-build-created-later-with-a-longer-id",
+        "no-commit-kept-created-later",
+        "no-commit-kept-created-earlier",
+        "no-commit-kept-its-own-attempt-planned-earlier",
+        "no-commit-kept-its-own-attempt-planned-later",
+        "never-run",
+        "unnamed-and-a-later-day",
+        "unnamed-and-the-same-day",
+        "unnamed-and-an-earlier-day",
+        "unnamed-another-commit-and-an-earlier-day",
+        "a-name-of-one-part",
+        "a-name-that-is-text-the-same-day",
+        "a-name-of-numbers-an-earlier-day",
+        "a-name-with-a-number-the-same-day",
+        "a-name-with-a-number-another-build-an-earlier-day",
+        "a-name-with-a-number-first-its-own-id",
+    ],
+)
+def test_what_a_run_that_is_behind_leaves_standing(last, started, run_id, commit, spoken):
+    run = {"started_at": started, "date": started[:10], "id": run_id, "sdk_commit": commit}
+    assert report.spoken_for(last, run) is spoken
+
+
+def test_of_two_runs_planned_on_one_day_the_one_planned_first_writes_nothing_over_the_other(
+    tmp_path, monkeypatch, capsys
+):
+    """The scheduled run and a run started by hand a little later, the same day. The later
+    one reports first and finds a failure; the scheduled one, held up, reports after it and
+    passed. No job was run again, and the day is the same: only which was planned later
+    tells them apart."""
+    run, state, done, _ = _behind_world(tmp_path, monkeypatch, now="2026-11-26")
+    later = {"cutoff": "2026-11-26T19:50:00Z"}
+    assert run("2026-11-26", "2", "1", _result(_FLOOR), _result(_TOP, "fail"), **later) == (
+        report.RED_EXIT
+    )
+    wrote = state()
+    assert wrote["points"]["openai_agents--claim_top"]["last"]["run"] == [
+        "2026-11-26T19:50:00Z",
+        "2",
+    ]
+    done.clear()
+    assert run("2026-11-26", "1", "1", _result(_FLOOR), _result(_TOP)) == 0
+    assert "### This run is behind" in capsys.readouterr().out
+    after = state()
+    assert after["points"] == wrote["points"] and after["failing"] == wrote["failing"]
+    assert done == [], "and the issue the later run opened is not closed"
+    # The other order is two ordinary runs: the one planned later is the newest word.
+    assert (
+        run(
+            "2026-11-26",
+            "3",
+            "1",
+            _result(_FLOOR),
+            _result(_TOP),
+            **{"cutoff": "2026-11-26T20:00:00Z"},
+        )
+        == 0
+    )
+    assert state()["points"]["openai_agents--claim_top"]["last"]["outcome"] == "pass"
+
+
+def test_every_job_of_an_old_run_run_again_does_not_speak_for_the_tip(
+    tmp_path, monkeypatch, capsys
+):
+    """Run again whole, an old run makes a plan today and so is the newest by its plan. It
+    still builds its own old commit: a failure the tip's run found is not its to settle."""
+    run, state, done, _ = _behind_world(tmp_path, monkeypatch, now="2026-11-28")
+    old, tip = "a" * 40, "b" * 40
+    monkeypatch.setenv("GITHUB_SHA", old)
+    monkeypatch.setenv("COMPAT_TIP", old)
+    assert run("2026-11-26", "1", "1", _result(_FLOOR), _result(_TOP)) == 0
+    monkeypatch.setenv("GITHUB_SHA", tip)
+    monkeypatch.setenv("COMPAT_TIP", tip)
+    assert run("2026-11-27", "2", "1", _result(_FLOOR), _result(_TOP, "fail")) == report.RED_EXIT
+    wrote = state()
+    done.clear()
+    capsys.readouterr()
+    monkeypatch.setenv("GITHUB_SHA", old)
+    assert run("2026-11-28", "1", "2", _result(_FLOOR), _result(_TOP)) == 0
+    assert "no longer the tip of its branch" in capsys.readouterr().out
+    after = state()
+    assert after["points"] == wrote["points"] and after["failing"] == wrote["failing"]
+    assert after["versions"] == wrote["versions"] and done == []
+
+
+def test_a_run_that_is_behind_remembers_no_release_a_later_run_still_runs(tmp_path, monkeypatch):
+    """The later run found the point failing, on the release the point still runs. To the
+    run that is behind the point has no result of its own, and that is not a point that
+    is no longer planned: the release is on its point's record, and is no replaced one."""
+    run, state, _, _ = _behind_world(tmp_path, monkeypatch, now="2026-11-27")
+    top = {**_TOP, "python": "3.14"}
+    assert run("2026-11-26", "1", "1", _result(_FLOOR), _result(top)) == 0
+    assert run("2026-11-27", "2", "1", _result(_FLOOR), _result(top, "fail")) == report.RED_EXIT
+    wrote = state()
+    assert wrote.get("displaced") in (None, {})
+    assert run("2026-11-26", "1", "2", _result(_FLOOR), _result(top)) == 0
+    assert state().get("displaced") in (None, {})
+    assert state()["points"] == wrote["points"]
+
+
+def test_what_a_run_that_is_behind_does_with_the_releases_that_are_remembered(tmp_path):
+    """One it ran and saw pass is settled, as by any run. One its plan made no point of
+    stays, once."""
+    ran = {**_point("displaced", "0.22.9", line="0.22.9-py3.14"), "python": "3.14"}
+    kept = {**_point("displaced", "0.22.8", line="0.22.8-py3.14"), "python": "3.14"}
+
+    def item(point: dict) -> dict:
+        return {
+            "key": point["key"],
+            "targets": point["targets"],
+            "python": "3.14",
+            "failed_on": "2026-11-20",
+        }
+
+    plan = {**_plan(_FLOOR, _TOP, ran), "partial": False}
+    state = {"displaced": {"openai_agents": [item(ran), item(kept)]}}
+    results = _results(_result(_FLOOR), _result(_TOP), _result(ran))
+    late = report.next_displaced(state, plan, results, late=True)
+    assert late == {"openai_agents": [item(kept)]}
+    assert report.next_displaced(state, plan, results) == {}
+    failing = _results(_result(_FLOOR), _result(_TOP), _result(ran, "fail"))
+    assert report.next_displaced(state, plan, failing, late=True) == {
+        "openai_agents": [item(ran), item(kept)]
+    }
+
+
+def test_a_point_a_run_that_is_behind_has_no_result_for_is_not_one_no_longer_planned(tmp_path):
+    """Yesterday the newest tested release failed. A plan that makes no point of it at all
+    says the rules moved, and the release is remembered. The plan of a run that is behind
+    says no such thing: the point may be planned today, on that very release."""
+    plan = _plan_with_table(_FLOOR)
+    results = _results(_result(_FLOOR))
+    state = _top_failed_yesterday()
+    state["points"][_TOP["key"]]["point"] = {**_TOP, "kind": "framework", "watching": False}
+    assert report.next_displaced(state, plan, results) == {
+        "openai_agents": [
+            {
+                "key": "openai_agents--displaced--0.23.1-py3.14",
+                "targets": {"openai-agents": "0.23.1"},
+                "python": "3.14",
+                "failed_on": "2026-11-25",
+            }
+        ]
+    }
+    assert report.next_displaced(state, plan, results, late=True) == {}
+
+
+def test_a_run_started_again_off_the_tip_is_the_newest_word_where_only_older_runs_spoke(
+    tmp_path, monkeypatch, capsys
+):
+    """An earlier run, at an older commit, passed. The next run found a regression, and its
+    report never wrote (the API failed). The branch moved on, and the run's jobs are run
+    again. The point's last word is another commit's, and older: what this run found is the
+    newest there is, whether the jobs come with the old plan or a new one."""
+    for index, replanned in enumerate((False, True)):
+        (tmp_path / str(index)).mkdir()
+        run, state, done, _ = _behind_world(tmp_path / str(index), monkeypatch, now="2026-11-28")
+        monkeypatch.setenv("GITHUB_SHA", "a" * 40)
+        monkeypatch.setenv("COMPAT_TIP", "a" * 40)
+        assert run("2026-11-26", "1", "1", _result(_FLOOR), _result(_TOP)) == 0
+        done.clear()
+        capsys.readouterr()
+        monkeypatch.setenv("GITHUB_SHA", "b" * 40)
+        monkeypatch.setenv("COMPAT_TIP", "c" * 40)
+        day = "2026-11-28" if replanned else "2026-11-27"
+        assert run(day, "2", "2", _result(_FLOOR), _result(_TOP, "fail")) == report.RED_EXIT
+        said = capsys.readouterr().out
+        assert "no longer the tip of its branch" in said and "(0 of its 2 results" in said
+        last = state()["points"]["openai_agents--claim_top"]["last"]
+        assert (last["outcome"], last["commit"]) == ("fail", "b" * 40), replanned
+        assert [what.split()[0] for what in done] == ["open"], replanned
+        assert list(state()["failing"].values()) == [day]
+
+
+def test_an_old_run_run_again_whole_does_not_outrank_a_newer_build_by_its_new_plan(
+    tmp_path, monkeypatch, capsys
+):
+    """A run at a newer commit found a regression, and its report never wrote. Every job
+    of the run before it is then run again: a plan made now, the old commit, a pass. When
+    the newer run's failed jobs are run again its plan is the older one, and its build the
+    newer: what it found stands over the old build's pass."""
+    run, state, done, _ = _behind_world(tmp_path, monkeypatch, now="2026-11-28")
+    old, new = "a" * 40, "b" * 40
+    monkeypatch.setenv("GITHUB_SHA", old)
+    monkeypatch.setenv("COMPAT_TIP", old)
+    assert run("2026-11-26", "100", "1", _result(_FLOOR), _result(_TOP)) == 0
+    # Run 200, at the newer commit, planned on the 27th, wrote nothing.
+    monkeypatch.setenv("COMPAT_TIP", new)
+    assert run("2026-11-28", "100", "2", _result(_FLOOR), _result(_TOP)) == 0
+    assert state()["points"]["openai_agents--claim_top"]["last"]["run"] == [
+        "2026-11-28T19:40:00Z",
+        "100",
+    ]
+    done.clear()
+    capsys.readouterr()
+    monkeypatch.setenv("GITHUB_SHA", new)
+    assert run("2026-11-27", "200", "2", _result(_FLOOR), _result(_TOP, "fail")) == report.RED_EXIT
+    assert "a run planned after this one has already reported" in capsys.readouterr().out
+    last = state()["points"]["openai_agents--claim_top"]["last"]
+    assert (last["outcome"], last["commit"]) == ("fail", new)
+    assert [what.split()[0] for what in done] == ["open"]
+    # And the old run, run again once more, does not put its pass back over it.
+    done.clear()
+    monkeypatch.setenv("GITHUB_SHA", old)
+    assert (
+        run(
+            "2026-11-28",
+            "100",
+            "3",
+            _result(_FLOOR),
+            _result(_TOP),
+            **{"cutoff": "2026-11-28T21:00:00Z"},
+        )
+        == 0
+    )
+    assert state()["points"]["openai_agents--claim_top"]["last"]["outcome"] == "fail"
+    assert done == []
+
+
+def test_a_point_that_holds_a_newer_word_makes_the_run_behind_whatever_the_list_remembers(
+    tmp_path, monkeypatch, capsys
+):
+    """The list of runs forgets a run after a week, and a run can be started again for
+    longer. Its failed jobs, run again at a tip that has not moved, come with a plan weeks
+    old: nothing in the list is later, and nothing says it is off the tip. The point it
+    ran says it: a run planned after this one wrote it."""
+    run, state, done, records = _behind_world(tmp_path, monkeypatch, now="2026-11-27")
+    assert run("2026-11-26", "1", "1", _result(_FLOOR), _result(_TOP)) == 0
+    assert run("2026-11-27", "2", "1", _result(_FLOOR), _result(_TOP, "fail")) == report.RED_EXIT
+    # The later run has left the list, as it does after a week.
+    kept = state()
+    kept["runs"] = [entry for entry in kept["runs"] if entry["id"] != "2"]
+    (records / "state.json").write_text(json.dumps(kept), encoding="utf-8")
+    assert report.behind(kept, {**_MINE, "id": "1", "attempt": "2"}, _MINE["sdk_commit"]) == ""
+    done.clear()
+    capsys.readouterr()
+    assert run("2026-11-26", "1", "2", _result(_FLOOR), _result(_TOP)) == 0
+    said = capsys.readouterr().out
+    assert "already holds the word of a newer build or a later run" in said
+    assert state()["points"]["openai_agents--claim_top"]["last"]["outcome"] == "fail"
+    assert done == [], "and the issue the later run opened is not closed"
+
+
+@pytest.mark.parametrize(
+    ("last", "reason"),
+    [
+        ({"run": ["2026-11-27T19:40:00Z", "9"], "commit": "c" * 40}, True),
+        ({"run": ["2026-11-27T19:40:00Z", "9"], "commit": "a" * 40}, True),
+        ({"run": ["2026-11-25T19:40:00Z", "0"], "commit": "c" * 40}, False),
+        ({"run": [_RUN["started_at"], _RUN["id"]], "commit": "c" * 40}, False),
+        ({"date": "2026-12-31"}, False),
+        ({"date": _RUN["date"]}, False),
+        ({"date": "2026-12-31", "run": ["2026-11-27T19:40:00Z", 9]}, False),
+        ({}, False),
+    ],
+    ids=[
+        "a-later-plan-of-this-build",
+        "a-later-run-of-another-build",
+        "an-earlier-run",
+        "its-own-word",
+        "unnamed-and-a-later-day",
+        "unnamed-and-the-same-day",
+        "a-name-that-is-not-one",
+        "never-run",
+    ],
+)
+def test_which_points_say_a_run_is_behind(last, reason):
+    """Only a point that names the run that wrote it. One written before that is told by
+    its day, and the first run of the day after the change shares its day with it."""
+    state = {"points": {"k": {"last": last}, "other": {"last": {"run": ["9999", "9"]}}}}
+    said = report.behind(state, _MINE, _MINE["sdk_commit"], ["k", "not-in-the-state"])
+    assert bool(said) is reason, said
+    assert report.behind(state, _MINE, _MINE["sdk_commit"]) == "", "nothing ran, nothing says so"
