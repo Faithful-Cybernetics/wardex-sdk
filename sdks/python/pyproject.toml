@@ -31,9 +31,9 @@ classifiers = [
 wardex = "_wardex_pytestplugin"
 
 [project.urls]
-Homepage   = "https://github.com/wardex-labs/wardex-sdk"
-Repository = "https://github.com/wardex-labs/wardex-sdk"
-Issues     = "https://github.com/wardex-labs/wardex-sdk/issues"
+Homepage   = "https://github.com/Faithful-Cybernetics/wardex-sdk"
+Repository = "https://github.com/Faithful-Cybernetics/wardex-sdk"
+Issues     = "https://github.com/Faithful-Cybernetics/wardex-sdk/issues"
 
 [tool.maturin]
 manifest-path  = "../../bindings/python/Cargo.toml"

@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   On those releases the adapter still installs and records, and now says once
   that the release is untested, as it does on any release outside the table;
   `wardex.diagnostics()` reports it `measured=False`.
+- **The repository is `Faithful-Cybernetics/wardex-sdk`.** The project links
+  on PyPI and every link in the README name it; the old address redirects.
+  The daily compatibility run tells this repository from a fork by that name,
+  and had started nothing on its schedule since the move.
 
 ## [0.7.0b1] - 2026-11-25
 
