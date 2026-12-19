@@ -24,7 +24,7 @@ variables below, and then `python openai_agents_quickstart.py` wherever
 the copy landed. The walkthrough assumes a fresh clone:
 
 ```bash
-git clone https://github.com/wardex-labs/wardex-sdk
+git clone https://github.com/Faithful-Cybernetics/wardex-sdk
 cd wardex-sdk
 ```
 

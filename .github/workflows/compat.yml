@@ -50,7 +50,7 @@ env:
 jobs:
   plan:
     name: plan
-    if: github.event_name != 'schedule' || github.repository == 'wardex-labs/wardex-sdk'
+    if: github.event_name != 'schedule' || github.repository == 'Faithful-Cybernetics/wardex-sdk'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -88,7 +88,7 @@ jobs:
   # Built the way the release builds it, so a point tests what a user installs.
   wheel:
     name: build the wheel
-    if: github.event_name != 'schedule' || github.repository == 'wardex-labs/wardex-sdk'
+    if: github.event_name != 'schedule' || github.repository == 'Faithful-Cybernetics/wardex-sdk'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -212,7 +212,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COMPAT_ASSIGNEE: ${{ vars.COMPAT_ASSIGNEE }}
-          WRITE: ${{ github.ref == 'refs/heads/main' && github.repository == 'wardex-labs/wardex-sdk' && '1' || '' }}
+          WRITE: ${{ github.ref == 'refs/heads/main' && github.repository == 'Faithful-Cybernetics/wardex-sdk' && '1' || '' }}
         run: |
           mkdir -p results
           export COMPAT_SDK_VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' sdks/python/pyproject.toml | head -1)"
@@ -239,7 +239,7 @@ jobs:
           if-no-files-found: ignore
       - name: commit the records
         # Only after a verdict: a report that crashed may have written half a state file.
-        if: github.ref == 'refs/heads/main' && github.repository == 'wardex-labs/wardex-sdk' && steps.report.outputs.judged == 'true'
+        if: github.ref == 'refs/heads/main' && github.repository == 'Faithful-Cybernetics/wardex-sdk' && steps.report.outputs.judged == 'true'
         working-directory: ${{ runner.temp }}/records
         run: |
           git add -A
@@ -259,7 +259,7 @@ jobs:
     name: say so if the run died
     needs: [plan, wheel, point, report]
     if: >-
-      always() && github.ref == 'refs/heads/main' && github.repository == 'wardex-labs/wardex-sdk'
+      always() && github.ref == 'refs/heads/main' && github.repository == 'Faithful-Cybernetics/wardex-sdk'
       && needs.plan.result != 'skipped' && needs.report.outputs.judged != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5

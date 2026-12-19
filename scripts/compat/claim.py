@@ -41,7 +41,7 @@ BLOCK_OPEN = (
     "<!-- compat-table: written by `python3 scripts/compat/claim.py sync`; do not edit by hand -->"
 )
 BLOCK_CLOSE = "<!-- /compat-table -->"
-_RECORDS = "wardex-labs/wardex-sdk/compat-results/site"
+_RECORDS = "Faithful-Cybernetics/wardex-sdk/compat-results/site"
 _PROVES = {
     "live": "the framework itself runs",
     "wrapper-live": "its Python package runs, on recorded output of the CLI it drives",

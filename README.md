@@ -1,7 +1,7 @@
 # wardex-sdk
 
 [![PyPI](https://img.shields.io/pypi/v/wardex-sdk)](https://pypi.org/project/wardex-sdk/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/wardex-labs/wardex-sdk/blob/main/LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/LICENSE)
 
 Open-source observability SDK for AI agents. Install it, call `init()`, and
 your agent's model calls are recorded as OpenTelemetry traces, with no changes
@@ -9,7 +9,7 @@ to your agent code. On the OpenAI Agents SDK, LangGraph, Pydantic AI or the
 Claude Agent SDK, its agents, tool calls and handoffs are recorded as well.
 
 > **Beta.** Interfaces may change between 0.x releases; the rules are in
-> [VERSIONING.md](https://github.com/wardex-labs/wardex-sdk/blob/main/VERSIONING.md).
+> [VERSIONING.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/VERSIONING.md).
 > PII masking is on by default. Read what it does not catch, under
 > [Data safety](#data-safety), before you send sensitive data through it.
 
@@ -181,13 +181,13 @@ release.
 
 ## See a real trace
 
-The [openai-agents example](https://github.com/wardex-labs/wardex-sdk/blob/main/examples/README.md)
+The [openai-agents example](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/examples/README.md)
 runs two agents, a function tool and a handoff against a local Phoenix,
 started with one `docker run` as its walkthrough shows. The script makes six
 short `gpt-4o-mini` calls against your OpenAI key.
 
 ```bash
-git clone https://github.com/wardex-labs/wardex-sdk && cd wardex-sdk
+git clone https://github.com/Faithful-Cybernetics/wardex-sdk && cd wardex-sdk
 python3 -m venv .venv-quickstart && source .venv-quickstart/bin/activate
 pip install "wardex-sdk>=0.6.0b1" "openai-agents>=0.22,<0.24"
 export OPENAI_API_KEY=sk-...                             # the framework's own requirement
@@ -199,7 +199,7 @@ python examples/openai_agents_quickstart.py
      (readme = "README.md" in sdks/python/pyproject.toml), where a relative
      path renders as a broken link. The trade-off is that the image and the
      docs links 404 on branches and in PR views until they are on main. -->
-![Phoenix showing one openai-agents run: invoke_workflow travel_concierge → invoke_agent concierge (chat, execute_tool lookup_weather, chat, handoff concierge→booking_agent) and its sibling invoke_agent booking_agent (chat)](https://raw.githubusercontent.com/wardex-labs/wardex-sdk/main/examples/openai-agents-phoenix.png)
+![Phoenix showing one openai-agents run: invoke_workflow travel_concierge → invoke_agent concierge (chat, execute_tool lookup_weather, chat, handoff concierge→booking_agent) and its sibling invoke_agent booking_agent (chat)](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/main/examples/openai-agents-phoenix.png)
 
 No decorator, callback or processor was added to the agent code to get this
 tree.
@@ -228,14 +228,14 @@ what was run, with versions, dates and failing tests by name.
 <!-- compat-table: written by `python3 scripts/compat/claim.py sync`; do not edit by hand -->
 | Framework | Tested on | What a pass proves | Today, on wardex 0.7.0b1 |
 |---|---|---|---|
-| OpenAI Agents SDK | `openai-agents` 0.22.x, 0.23.x | the framework itself runs | [![OpenAI Agents SDK on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/wardex-labs/wardex-sdk/compat-results/site/0.7.0b1/openai_agents.svg)](https://github.com/wardex-labs/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#openai-agents) |
-| LangGraph | `langgraph` 1.2.x; `langgraph-prebuilt` 1.1.x | the framework itself runs | [![LangGraph on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/wardex-labs/wardex-sdk/compat-results/site/0.7.0b1/langgraph.svg)](https://github.com/wardex-labs/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#langgraph) |
-| Claude Agent SDK | `claude-agent-sdk` 0.2.x | its Python package runs, on recorded output of the CLI it drives | [![Claude Agent SDK on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/wardex-labs/wardex-sdk/compat-results/site/0.7.0b1/anthropic_agent_sdk.svg)](https://github.com/wardex-labs/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#claude-agent-sdk) |
-| Pydantic AI | `pydantic-ai-slim` 2.x from 2.54 | the framework itself runs | [![Pydantic AI on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/wardex-labs/wardex-sdk/compat-results/site/0.7.0b1/pydantic_ai.svg)](https://github.com/wardex-labs/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#pydantic-ai) |
+| OpenAI Agents SDK | `openai-agents` 0.22.x, 0.23.x | the framework itself runs | [![OpenAI Agents SDK on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/openai_agents.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#openai-agents) |
+| LangGraph | `langgraph` 1.2.x; `langgraph-prebuilt` 1.1.x | the framework itself runs | [![LangGraph on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/langgraph.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#langgraph) |
+| Claude Agent SDK | `claude-agent-sdk` 0.2.x | its Python package runs, on recorded output of the CLI it drives | [![Claude Agent SDK on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/anthropic_agent_sdk.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#claude-agent-sdk) |
+| Pydantic AI | `pydantic-ai-slim` 2.x from 2.54 | the framework itself runs | [![Pydantic AI on wardex 0.7.0b1, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b1/pydantic_ai.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b1/README.md#pydantic-ai) |
 <!-- /compat-table -->
 
-[Everything the run found for the default branch](https://github.com/wardex-labs/wardex-sdk/blob/compat-results/site/main/README.md),
-and [how to reproduce any row](https://github.com/wardex-labs/wardex-sdk/blob/main/AGENTS.md#the-daily-compatibility-run).
+[Everything the run found for the default branch](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/main/README.md),
+and [how to reproduce any row](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md#the-daily-compatibility-run).
 
 An adapter installs when your application imports its framework, before or
 after `init()`, and shows as `waiting_for_import` until then. `init()`
@@ -274,7 +274,7 @@ Outside pytest, call `wardex.testing.assert_no_capture_gaps()` at the end of a
 run; `wardex.diagnostics().losses` reads the same counts at any time. Both
 fail when `init()` installed nothing. `python -m wardex_sdk explain NAME`
 says what a loss reason or a `wardex.limitations` marker means, and
-[LIMITATIONS.md](https://github.com/wardex-labs/wardex-sdk/blob/main/LIMITATIONS.md)
+[LIMITATIONS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/LIMITATIONS.md)
 lists them all. For a bug report, paste `wardex.diagnostics().report()`.
 
 The Codex adapter only reads what your process already exchanges with
@@ -678,15 +678,15 @@ adapter for plain LangChain LCEL chains, and SDKs for Node/TypeScript and Java.
 
 `wardex_sdk.__version__` reports the installed version. Version semantics and
 the deprecation policy are in
-[VERSIONING.md](https://github.com/wardex-labs/wardex-sdk/blob/main/VERSIONING.md);
+[VERSIONING.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/VERSIONING.md);
 release notes are in
-[CHANGELOG.md](https://github.com/wardex-labs/wardex-sdk/blob/main/CHANGELOG.md).
+[CHANGELOG.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/CHANGELOG.md).
 To build from source or contribute, see
-[CONTRIBUTING.md](https://github.com/wardex-labs/wardex-sdk/blob/main/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/CONTRIBUTING.md).
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/wardex-labs/wardex-sdk/blob/main/LICENSE)
-and [NOTICE](https://github.com/wardex-labs/wardex-sdk/blob/main/NOTICE).
+Apache-2.0. See [LICENSE](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/LICENSE)
+and [NOTICE](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/NOTICE).
 
 "Wardex" is a trademark of Wardex Labs.
