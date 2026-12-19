@@ -257,12 +257,13 @@ def test_an_untested_framework_version_installs_and_says_which_once(lines, impor
     assert status.state is AdapterState.INSTALLED
     assert get_registry().is_installed("openai_agents")
     assert (status.version, status.measured) == ("0.99.1", False)
-    assert status.measured_versions == ("0.22.x", "0.23.x")
+    tested = MEASURED[AdapterName.OPENAI_AGENTS][0]
+    assert status.measured_versions == ranges(tested)
     assert len(lines.messages) == 1
     line = lines.messages[0]
     assert "openai-agents 0.99.1" in line
-    assert "(tested: 0.22.x, 0.23.x)" in line
-    assert "Pin openai-agents to a tested release (0.22.x, 0.23.x)" in line
+    assert f"(tested: {spelled(tested)})" in line
+    assert f"Pin openai-agents to a tested release ({spelled(tested)})" in line
     assert status.detail == line
     assert counters.get("adapters.openai_agents.unmeasured_version") == 1
 

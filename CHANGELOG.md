@@ -24,6 +24,16 @@ All notable changes to this project are documented here. The format follows
   counter that says pydantic-ai changed its spans. They are now known and not
   copied: they describe how the agent is set up, not what the run did. What
   was recorded did not change.
+- **On `openai-agents` 0.24 and later, a run that turns its own tracing off
+  inside an open trace is no longer described as partly recorded.** From 0.24
+  the framework hides the open trace from a run started with
+  `RunConfig(tracing_disabled=True)`, so only the run's LLM calls are
+  recorded. wardex still counted it under `tracing_disabled_run_partial` and
+  said in its `[wardex]` line that its agent and tool spans were recorded. It
+  now counts and says what reached it: `tracing_disabled_run` and "only its
+  LLM calls" where the run was hidden, the earlier count and line where the
+  run joined the open trace (0.22 and 0.23). There the line is now said when
+  the run's first span arrives, not when the run starts.
 
 ### Changed
 
@@ -36,6 +46,14 @@ All notable changes to this project are documented here. The format follows
   On those releases the adapter still installs and records, and now says once
   that the release is untested, as it does on any release outside the table;
   `wardex.diagnostics()` reports it `measured=False`.
+- **The OpenAI Agents adapter is tested on `openai-agents` 0.22 through 0.28,
+  not only on 0.22 and 0.23.** On 0.24 to 0.28 it no longer says the release
+  is untested, and `wardex.diagnostics()` reports it `measured=True`. The
+  framework builds a different tree on some of these releases, and wardex
+  records the one the installed release builds: from 0.24 a tool approved for
+  a resumed run is under the resumed agent, not under the run, and from 0.25
+  a streamed run whose input guardrail trips before the model's stream opens
+  makes no model call, so there is none to record.
 
 ## [0.7.0b1] - 2026-11-25
 
