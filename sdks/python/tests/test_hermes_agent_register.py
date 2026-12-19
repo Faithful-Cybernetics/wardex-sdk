@@ -27,7 +27,8 @@ from _hermes_support import (
     status,
 )
 from wardex_sdk._adapters._hermes_agent_attach import HOST_ISOLATION_LINE
-from wardex_sdk._adapters._hermes_agent_events import CONTRACT, NOT_REGISTERED
+from wardex_sdk._adapters._hermes_agent_declined import NOT_REGISTERED
+from wardex_sdk._adapters._hermes_agent_events import CONTRACT
 from wardex_sdk._enums import AdapterState
 from wardex_sdk.hermes_agent import HOOKS, MIDDLEWARE, register
 from wardex_sdk.testing import RecordingTransport

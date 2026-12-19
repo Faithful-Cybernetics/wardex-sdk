@@ -5,6 +5,9 @@ the adapter's automated tests cannot install it. These fakes reproduce only what
 observe, each piece taken from Hermes v0.23.3 (tag `v0.23.3`, commit `caafe53`) or from a lab
 measurement against it. Every behaviour cites its source so a reader can re-check it against a
 newer Hermes. "Source" means read, not run; "measured" means a lab run of the real Hermes showed it.
+The hook names and the hook lanes are those of v1.0.7 (commit `364f658`), which adds four hooks
+and changes none, and the fixtures recorded from v1.0.7 replay through these fakes in recorded
+order (`test_hermes_fake.py`). The source paths cited are v0.23.3's; v1.0 moved several files.
 
 * `FakePluginContext`: what `register(ctx)` may call (`register_hook`, `register_middleware`,
   `on_unload`) and what Hermes does with the registrations (`invoke_hook`, `run_request_chain`,
@@ -35,17 +38,19 @@ from typing import Any
 OBSERVER_V1 = "hermes.observer.v1"
 MIDDLEWARE_V1 = "hermes.middleware.v1"
 
-#: `hermes_cli/plugins.py::VALID_HOOKS` at v0.23.3.
+#: `hermes_cli/plugins.py::VALID_HOOKS` at v1.0.7. v0.23.3 declares all of them but
+#: `on_session_prompt`, `on_session_prompt_settled`, `on_tool_start` and `pre_background_review`.
 VALID_HOOKS = frozenset(
     """agent_loop_stopped api_request_error gateway_platform_event kanban_task_blocked
     kanban_task_claimed kanban_task_completed on_human_input_request on_human_input_resolved
     on_interim_message on_kanban_dispatch_tick on_kanban_task_updated on_kanban_worker_exited
     on_kanban_worker_spawned on_kanban_worker_stale_claim on_room_member_activity
-    on_session_delete on_session_end on_session_finalize on_session_open on_session_reset
-    on_session_start on_skill_lifecycle on_stream_delta on_stream_end on_stream_start
-    post_api_request post_approval_response post_auxiliary_call post_compaction
-    post_curator_run post_gateway_admission post_llm_call post_tool_call pre_api_request
-    pre_approval_request pre_auxiliary_call pre_command pre_gateway_dispatch pre_llm_call
+    on_session_delete on_session_end on_session_finalize on_session_open on_session_prompt
+    on_session_prompt_settled on_session_reset on_session_start on_skill_lifecycle
+    on_stream_delta on_stream_end on_stream_start on_tool_start post_api_request
+    post_approval_response post_auxiliary_call post_compaction post_curator_run
+    post_gateway_admission post_llm_call post_tool_call pre_api_request pre_approval_request
+    pre_auxiliary_call pre_background_review pre_command pre_gateway_dispatch pre_llm_call
     pre_tool_call pre_transcription pre_verify subagent_start subagent_stop
     transform_api_error_classification transform_llm_output transform_terminal_output
     transform_tool_result""".split()
@@ -83,7 +88,8 @@ HOOK_LANES: Mapping[str, Lane] = {
             "post_tool_call transform_terminal_output transform_tool_result transform_llm_output "
             "pre_llm_call post_llm_call pre_api_request post_api_request api_request_error "
             "pre_auxiliary_call post_auxiliary_call pre_verify on_session_start on_session_end "
-            "on_session_open post_gateway_admission pre_command post_compaction pre_tool_call"
+            "on_session_open post_gateway_admission pre_command post_compaction pre_tool_call "
+            "on_tool_start pre_background_review"
         ).split()
     },
     **{name: Lane.STREAM for name in ("on_stream_start", "on_stream_delta", "on_stream_end")},

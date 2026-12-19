@@ -14,10 +14,10 @@ from typing import Any
 
 import pytest
 
+from wardex_sdk._adapters._hermes_agent_declined import NOT_REGISTERED
 from wardex_sdk._adapters._hermes_agent_events import (
     CONTRACT,
     KNOWN_SCHEMAS,
-    NOT_REGISTERED,
     AuxEnd,
     AuxStart,
     CallEnter,
