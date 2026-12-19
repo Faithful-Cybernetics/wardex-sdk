@@ -53,8 +53,8 @@ class Measured:
     is unmeasured. Empty when the ranges are measured from their first release."""
 
 
-#: Every adapter this release ships, and what its suite was last run against
-#: (2026-10-10). An empty tuple means the adapter's framework has no version
+#: Every adapter this release ships, and the release lines of its framework its
+#: suite passes on. An empty tuple means the adapter's framework has no version
 #: read at `init()`: Codex is a CLI, and reading its version would mean
 #: spawning it. A framework release outside this table is said to be unmeasured
 #: once, when the adapter installs on it.
