@@ -188,7 +188,18 @@ kinds are checked by a driver instead of a test suite: a script under
 `sdks/python/tests/` that pytest does not collect (`e2e_neighbour.py`,
 `e2e_cli_live.py`, `e2e_hermes_tag.py`), run by the same executor, which reads
 the verdict the script writes. Each runs by hand with one command; its first
-lines say which. None uses a key or leaves the machine it runs on.
+lines say which. None uses a key or leaves the machine it runs on. A driver
+that ends without a verdict is a failure of the run itself, and the health
+issue quotes what it died of: the exception and the place that raised it.
+
+A `neighbour` point requires the newest release of the other library by its
+number, read from PyPI when the plan is made. Required by name alone, that
+library is what the installer gives way on: it keeps the newest release of
+every other package and installs an old release of the library that accepts
+them, and the point then speaks for a release nobody installs. When the newest
+release cannot be installed beside the framework, the point says that. On a
+day the library's releases cannot be read the point is not planned, and the
+health issue says so.
 
 A run has a cadence: the daily one, or the weekly one that runs the
 development branches on Mondays (`CRONS` in `kinds.py` says which cron line is
