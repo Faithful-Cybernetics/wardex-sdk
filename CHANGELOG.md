@@ -40,6 +40,20 @@ All notable changes to this project are documented here. The format follows
 - **The repository moved to `Faithful-Cybernetics/wardex-sdk`.** Links in the
   README and the package's project URLs point there. The old address
   redirects.
+- **Hermes Agent 1.0 is a release wardex was run against.** The Hermes
+  adapter is measured on Hermes Agent v1.0.7 beside v0.23.3, and the daily
+  run now runs both tags and the newest release. Hermes 1.0 states the
+  contract versions the adapter was measured on (`hermes.observer.v1`,
+  `hermes.middleware.v1`), and how the adapter records did not change: a turn
+  is one trace with the same spans on both releases. Three things in a trace
+  differ because Hermes 1.0 does them differently. Hermes v1.0.7 ends a turn
+  that failed, so a turn whose retries were spent, or one stopped after three
+  invalid tool calls, is `ERROR` at once with Hermes's exit reason, where on
+  v0.23.3 it is closed unset after the quiet wait. Ctrl-C on `hermes -z`
+  stops the turn in the gateway, so that turn is recorded as interrupted,
+  where v0.23.3 finished it. And Hermes asks each MCP server `server/discover`
+  before `initialize`, so a server that refuses it leaves one more span of its
+  own, in error, before any turn.
 - **The Pydantic AI adapter is tested on `pydantic-ai-slim` 2.54 and later,
   not on all of 2.x.** Its suite fails on 2.0 through 2.53: a run cancelled
   while its model call waits on a request hook records no `chat` span there.

@@ -823,7 +823,7 @@ def plan_cli(tops: dict[str, dict], facts: dict, cutoff: str) -> dict:
 
 
 def plan_hermes(facts: dict, cutoff: str) -> dict:
-    """The Hermes smoke against the release tag the README names and against the newest."""
+    """The Hermes smoke against each release tag the README names and against the newest."""
     declared = manifest.HERMES
     listed = (facts.get("github_releases") or {}).get(declared["repository"])
     if listed is None:
@@ -834,15 +834,23 @@ def plan_hermes(facts: dict, cutoff: str) -> dict:
         for entry in listed
         if not entry["prerelease"] and _TAG.fullmatch(entry["tag"]) and entry["published"] <= cutoff
     }
+    *earlier, top = declared["claimed"]
     # The newest by when it was published, not by its number: the repository has carried
     # more than one numbering, and a tag of an older scheme sorts above every newer release.
-    chosen, problems = _two(finals, declared["claimed"], lambda tag: (finals[tag], tag))
+    chosen, problems = _two(finals, top, lambda tag: (finals[tag], tag))
+    # Each tag named beside the last one is a point of its own, with the tag in its key.
+    chosen = [(role, tag, held) for role, tag, held in chosen if tag not in earlier]
+    for tag in earlier:
+        if tag in finals:
+            chosen.append((f"named--{tag}", tag, True))
+        else:
+            problems.append(f"{tag}, the release named as tested, is not listed")
     points = []
     for role, tag, in_claim in chosen:
         base = {
             "key": f"hermes--{role}",
             "adapter": declared["subject"],
-            "role": role,
+            "role": role.partition("--")[0],
             "targets": {"hermes-agent": tag},
             "floats": [],
             "python": declared["python"],

@@ -67,6 +67,8 @@ def _facts(**change: object) -> dict:
                     "prerelease": True,
                 },
                 {"tag": "v0.23.3", "published": "2026-11-20T00:00:00Z", "prerelease": False},
+                # Published before v0.23.5 here, so the newest release is not the highest number.
+                {"tag": "v1.0.7", "published": "2026-11-22T00:00:00Z", "prerelease": False},
                 {"tag": "v2026.9.24", "published": "2026-09-24T00:00:00Z", "prerelease": False},
                 {"tag": "v0.24.0", "published": "2026-11-27T00:00:00Z", "prerelease": False},
                 {"tag": "v0.23.6", "published": "2026-11-25T12:00:00Z", "prerelease": True},
@@ -182,7 +184,7 @@ def test_a_plan_of_one_adapter_or_one_made_without_outside_facts_holds_tested_ra
 
 def test_every_driver_a_point_names_is_a_script_pytest_does_not_collect():
     made = {**_of(_plan(), "neighbour"), **_of(_plan(), "cli"), **_of(_plan(), "hermes")}
-    assert len(made) == 8
+    assert len(made) == 9
     for key, point in made.items():
         check = point["check"]
         assert check["how"] == "driver" and check["files"] == [], key
@@ -367,14 +369,19 @@ def test_a_registry_that_cannot_be_read_or_a_named_release_that_is_gone_is_said(
 # --- a Hermes release tag ----------------------------------------------------------
 
 
-def test_hermes_is_run_at_the_named_tag_and_at_the_newest_release_by_when_it_was_published():
+def test_hermes_is_run_at_each_named_tag_and_at_the_newest_release_by_when_it_was_published():
     points = _of(_plan(), "hermes")
+    assert sorted(points) == ["hermes--beyond", "hermes--claim_top", "hermes--named--v0.23.3"]
     named, newest = points["hermes--claim_top"], points["hermes--beyond"]
-    assert named["targets"] == {"hermes-agent": "v0.23.3"} and named["in_claim"] is True
+    earlier = points["hermes--named--v0.23.3"]
+    assert named["targets"] == {"hermes-agent": "v1.0.7"} and named["in_claim"] is True
+    assert earlier["targets"] == {"hermes-agent": "v0.23.3"} and earlier["in_claim"] is True
+    assert earlier["role"] == "named" and "named" in report.ROLE_WORDS
+    assert report.ROLE_WORDS["named"] == render._ROLE_WORDS["named"]
     # Not the canary, not the tag of an older numbering, not a tag that is no release
     # number of three parts, not the one published after the cutoff.
     assert newest["targets"] == {"hermes-agent": "v0.23.5"} and newest["in_claim"] is False
-    for point in (named, newest):
+    for point in (named, earlier, newest):
         assert point["install"]["how"] == "self", "the driver builds Hermes's own environment"
         assert point["subject"] == "hermes_agent" and point["adapter"] == "hermes_agent"
         assert point["check"]["driver"] == manifest.HERMES_DRIVER
@@ -384,6 +391,20 @@ def test_hermes_is_run_at_the_named_tag_and_at_the_newest_release_by_when_it_was
     assert unread["unplanned"] == [
         "hermes: the releases of NousResearch/hermes-agent could not be read"
     ]
+
+
+def test_a_named_hermes_tag_that_is_gone_is_said_and_the_tags_still_listed_are_run():
+    listed = _facts()["github_releases"]["NousResearch/hermes-agent"]
+    left = {"NousResearch/hermes-agent": [e for e in listed if e["tag"] != "v0.23.3"]}
+    made = _plan(facts=_facts(github_releases=left))
+    assert sorted(_of(made, "hermes")) == ["hermes--beyond", "hermes--claim_top"]
+    assert made["unplanned"] == ["hermes: v0.23.3, the release named as tested, is not listed"]
+    assert made["scope"]["covers"]["hermes"] == [], "its rows are kept"
+    newest_named = {
+        "NousResearch/hermes-agent": [e for e in listed if e["tag"] in ("v0.23.3", "v1.0.7")]
+    }
+    points = _of(_plan(facts=_facts(github_releases=newest_named)), "hermes")
+    assert sorted(points) == ["hermes--claim_top", "hermes--named--v0.23.3"], "no third point"
 
 
 # --- a development branch, weekly --------------------------------------------------
@@ -645,9 +666,7 @@ def test_a_driver_that_passes_fails_or_could_not_prepare_gives_the_outcome_it_st
     assert runner.result["tests"]["files"] == [manifest.HERMES_DRIVER]
     assert calls[0][0] == sys.executable, "the check installs for itself: no environment of ours"
     args = calls[0][2:]
-    assert args[:2] == ["--tag", "v0.23.3"] and args[3].endswith(
-        "wardex_sdk-0.0.0-py3-none-any.whl"
-    )
+    assert args[:2] == ["--tag", "v1.0.7"] and args[3].endswith("wardex_sdk-0.0.0-py3-none-any.whl")
     assert args[5] == f"{runner.work}/hermes" and args[7] == f"{runner.out}/driver.json"
 
     bad = {"ok": False, "failed": ["the smoke failed in cli mode", "x" * 999], "checks": {}}
@@ -1095,7 +1114,8 @@ def test_the_page_says_which_sentences_a_watching_kind_proves_and_names_the_new_
 
     proofs = {claim["says"]: claim["proof"] for claim in manifest.CLAIMS}
     assert proofs["Verified against `codex-cli` 0.160.0."] == "cli"
-    assert proofs["Hermes Agent (through a Hermes plugin; measured on v0.23.3)"] == "hermes"
+    said = "Hermes Agent (through a Hermes plugin; measured on v0.23.3 and v1.0.7)"
+    assert proofs[said] == "hermes"
     assert all(proof is None or proof in kinds.KINDS for proof in proofs.values())
     lines = render._claims(
         [
@@ -1814,7 +1834,7 @@ def test_a_check_that_left_is_said_when_nothing_else_could_be_checked(tmp_path):
     and nothing else was looked at."""
     made = _plan()
     results = {p["key"]: _result(p) for p in made["points"]}
-    for key in ("hermes--beyond", "hermes--claim_top"):
+    for key in _of(made, "hermes"):
         results[key] = _result(results[key], "no_result")
     left = {**_GONE, "kind": "devbranch", "subject": "hermes_agent", "adapter": "hermes_agent"}
     last = {"date": "2026-11-25", "outcome": "fail", "targets": {}}

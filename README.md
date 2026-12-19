@@ -212,7 +212,7 @@ tree.
 | LangGraph (tested on `langgraph` 1.2.x) | each graph run, node and `ToolNode` tool call, including subgraphs and the functional API |
 | Pydantic AI (tested on `pydantic-ai-slim` 2.x from 2.54) | each agent run, model call and tool call, read from pydantic-ai's own OpenTelemetry spans; the model call's messages and token usage come from the wire |
 | Claude Agent SDK (tested on `claude-agent-sdk` 0.2.x) | agent turns and model calls, with tool calls correlated |
-| Hermes Agent (through a Hermes plugin; measured on v0.23.3) | each turn, each model call with every HTTP attempt under it, each tool call and each subagent turn; what wardex could not see is marked |
+| Hermes Agent (through a Hermes plugin; measured on v0.23.3 and v1.0.7) | each turn, each model call with every HTTP attempt under it, each tool call and each subagent turn; what wardex could not see is marked |
 | Codex CLI (`codex exec`, run as a subprocess) | each run, with its prompt, answer, tool calls and the turn's token usage; with `CodexExecConfig(otel_bridge=True)`, one span per model call with its model and timing |
 | Any other framework, or your own loop | model calls with model, messages and token usage; decorators add the structure |
 
@@ -346,9 +346,13 @@ Each Hermes turn is one trace:
   trace of its own, linked to the turn that started it.
 
 A turn's status is what Hermes said: `OK` when Hermes reported the turn
-complete, `ERROR` when it reported the turn failed. Hermes reports no end for
-a failed turn, nor for one it stops early (a refusal, an answer cut at the
-output limit, three invalid tool calls in a row), and a failed model call
+complete, `ERROR` when it reported the turn failed. Hermes v0.23.3 reports no
+end for a failed turn, nor for one it stops early (a refusal, an answer cut at
+the output limit, three invalid tool calls in a row). Hermes v1.0.7 does
+report one: a turn whose retries were spent and a turn stopped after three
+invalid tool calls both end as failed, so each is `ERROR` with
+`session_aborted`, and `wardex.hermes_agent.exit_reason` keeps Hermes's reason
+(`server_error`, `truncated`). On either release a failed model call
 does not end a turn, because Hermes retries it and may still answer. A turn
 Hermes never ended is closed unset
 with `session_aborted`, and `wardex.hermes_agent.close_cause` says why:
