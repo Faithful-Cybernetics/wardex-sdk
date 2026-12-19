@@ -1,6 +1,6 @@
 # Compatibility of the default branch
 
-What the daily run found for wardex built from `main` (version string `0.7.0b1`, commit `7e54f50e31`). 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `426cc1e3ea`, `devbranch--openai_agents` at `426cc1e3ea`.
+What the daily run found for wardex built from `main` (version string `0.7.0b1`, commit `426cc1e3ea`).
 
 Generated on 19 Dec 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
 
@@ -9,7 +9,7 @@ Generated on 19 Dec 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.200, langgraph 1.2.25, langgraph-prebuilt 1.1.3, openai-agents 0.23.1, pydantic-ai-slim 2.83.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.200, langgraph 1.3.5, langgraph-prebuilt 1.2.0, openai-agents 0.28.0, pydantic-ai-slim 2.83.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
 
 ## claude-agent-sdk
 
@@ -37,81 +37,57 @@ Generated on 19 Dec 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| Hermes release (watching) | newer than the tested range | `hermes-agent v1.0.7` | `3.14` | tests fail | 19 Dec 2026 | - |
-| Hermes release (watching) | newest tested release | `hermes-agent v0.23.3` | `3.14` | pass | 19 Dec 2026 | - |
-
-Failing tests on `hermes-agent v1.0.7`:
-
-- `the smoke failed in cli mode (exit 1, 8 ok lines)`
-- `the smoke failed in library mode (exit 1, 10 ok lines)`
+| Hermes release (watching) | newest tested release | `hermes-agent v1.0.7` | `3.14` | pass | 19 Dec 2026 | - |
+| Hermes release (watching) | earlier tested release | `hermes-agent v0.23.3` | `3.14` | pass | 19 Dec 2026 | - |
 
 ## langgraph
 
-- Tested range, as this build states it: `langgraph` 1.2.x; `langgraph-prebuilt` 1.1.x
+- Tested range, as this build states it: `langgraph` 1.2.x, 1.3.x; `langgraph-prebuilt` 1.1.x, 1.2.x
 - Evidence: the framework itself runs in the test.
 - Newest release on PyPI when last planned: `1.3.5`
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
 | development branch (watching) | head of the default branch | `langgraph head-88bcebd3ff, langgraph-prebuilt head-88bcebd3ff` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
-| framework release | newer than the tested range | `langgraph 1.3.5` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
-| framework release | newest tested release | `langgraph 1.2.25, langgraph-prebuilt 1.1.3` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest tested release | `langgraph 1.3.5, langgraph-prebuilt 1.2.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
 | framework release | newest tested release, oldest Python | `langgraph 1.2.25` | `3.10` | pass | 19 Dec 2026 | 19 Dec 2026 |
 | framework release | oldest tested release | `langgraph 1.2.0, langgraph-prebuilt 1.1.0` | `3.10` | pass | 19 Dec 2026 | 19 Dec 2026 |
-| beside another instrumentation (watching) | newest tested release | `langgraph 1.2.25, langgraph-prebuilt 1.1.3` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest patch of a tested line | `langgraph 1.2.25` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| beside another instrumentation (watching) | newest tested release | `langgraph 1.3.5, langgraph-prebuilt 1.2.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
 
 ## openai-agents
 
-- Tested range, as this build states it: `openai-agents` 0.22.x, 0.23.x
+- Tested range, as this build states it: `openai-agents` 0.22.x, 0.23.x, 0.24.x, 0.25.x, 0.26.x, 0.27.x, 0.28.x
 - Evidence: the framework itself runs in the test.
 - Newest release on PyPI when last planned: `0.28.0`
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
 | development branch (watching) | head of the default branch | `openai-agents head-c671013a51` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
-| beside another instrumentation (watching) | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
-| framework release | newer than the tested range | `openai-agents 0.26.2` | `3.14` | tests fail | 19 Dec 2026 | - |
-| framework release | newer than the tested range | `openai-agents 0.27.0` | `3.14` | tests fail | 19 Dec 2026 | - |
-| framework release | newer than the tested range | `openai-agents 0.28.0` | `3.14` | tests fail | 19 Dec 2026 | - |
-| framework release | newest tested release | `openai-agents 0.23.1` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
-| framework release | newest tested release, oldest Python | `openai-agents 0.23.1` | `3.10` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| beside another instrumentation (watching) | newest tested release | `openai-agents 0.28.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest tested release | `openai-agents 0.28.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest tested release, oldest Python | `openai-agents 0.28.0` | `3.10` | pass | 19 Dec 2026 | 19 Dec 2026 |
 | framework release | oldest tested release | `openai-agents 0.22.0` | `3.10` | pass | 19 Dec 2026 | 19 Dec 2026 |
 | framework release | newest patch of a tested line | `openai-agents 0.22.3` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
-
-Failing tests on `openai-agents 0.26.2`:
-
-- `test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root`
-- `test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer`
-- `test_openai_agents_silent_gaps.py::test_a_disabled_nested_run_inside_a_traced_one_loses_only_its_own_joins`
-- `test_openai_agents_silent_gaps.py::test_a_disabling_run_config_inside_an_open_trace_says_exactly_what_is_lost`
-
-Failing tests on `openai-agents 0.27.0`:
-
-- `test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root`
-- `test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer`
-- `test_openai_agents_silent_gaps.py::test_a_disabled_nested_run_inside_a_traced_one_loses_only_its_own_joins`
-- `test_openai_agents_silent_gaps.py::test_a_disabling_run_config_inside_an_open_trace_says_exactly_what_is_lost`
-
-Failing tests on `openai-agents 0.28.0`:
-
-- `test_openai_agents_adapter.py::test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root`
-- `test_openai_agents_adapter.py::test_a_streamed_input_guardrail_tripwire_reaches_the_consumer`
-- `test_openai_agents_silent_gaps.py::test_a_disabled_nested_run_inside_a_traced_one_loses_only_its_own_joins`
-- `test_openai_agents_silent_gaps.py::test_a_disabling_run_config_inside_an_open_trace_says_exactly_what_is_lost`
+| framework release | newest patch of a tested line | `openai-agents 0.23.1` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest patch of a tested line | `openai-agents 0.24.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest patch of a tested line | `openai-agents 0.25.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest patch of a tested line | `openai-agents 0.26.2` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| framework release | newest patch of a tested line | `openai-agents 0.27.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
 
 ## openai_agents__langgraph
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `langgraph 1.2.25, langgraph-prebuilt 1.1.3, openai-agents 0.23.1` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| frameworks together (watching) | newest tested release | `langgraph 1.3.5, langgraph-prebuilt 1.2.0, openai-agents 0.28.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
 
 ## openai_agents__pydantic_ai
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `openai-agents 0.23.1, pydantic-ai-slim 2.83.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| frameworks together (watching) | newest tested release | `openai-agents 0.28.0, pydantic-ai-slim 2.83.0` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
 
 ## pydantic-ai
 

@@ -524,9 +524,9 @@ mcp-types==2.3.0 \
 openai==3.74.1 \
     --hash=sha256:9ec74ea45877387c6eb84c18eeedf2b7ca1327cd164d1a3abe1cb0d36cd28c6a \
     --hash=sha256:d929e767ec9f855e329778ec1d2b10e6620808d7abe2665a70612ce3c33f63ba
-openai-agents==0.23.1 \
-    --hash=sha256:0183e6da7370df80f7cf900379d9f113e664e32b426f51aa7486c9091faf8f2d \
-    --hash=sha256:2bbd0a87a42531d25638529396644defd3ff2afd92fd9ec7d2f02167e5458a99
+openai-agents==0.28.0 \
+    --hash=sha256:5889af1399ebde27968b377fc46651f10431a6fe1a6e4ec539c7927e21802bf0 \
+    --hash=sha256:926307da412151c7eaaa265c52c85b981b692eeef93c832bf1bc42a95bfc222d
 opentelemetry-api==1.46.2 \
     --hash=sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16 \
     --hash=sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e
@@ -914,7 +914,7 @@ uvicorn==0.54.0 \
     --hash=sha256:505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf \
     --hash=sha256:a2e33cbfaa0306f8e6b0c13e0cb89d7d7a2da3e62b90c66e18c33d9807b28620
 /home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:fe149e3fd29eb4a5d44a80e8b8d2cce74c65630b20c300d6a8d3c7fe1c1d944f
+    --hash=sha256:12b2ac6c2ead570d607891d55741cc1bcc39c96b3ea5296813ff02280665e12c
 websockets==16.1.1 \
     --hash=sha256:01fbdcbac298efe19360b94bc0039c8f746f0220ba570f327577bfee81059175 \
     --hash=sha256:024193f8551a2b0eafbdd160911012c4e6c228c28430c84433253299a9e42d6a \
