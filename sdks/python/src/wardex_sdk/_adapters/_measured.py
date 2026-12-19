@@ -67,9 +67,11 @@ MEASURED: dict[AdapterName, tuple[Measured, ...]] = {
     AdapterName.HERMES_AGENT: (),
     # The tool seam lives in a separately versioned distribution that langgraph
     # depends on, so a release of either one can move what the adapter patches.
+    # langgraph requires prebuilt 1.1.x up to 1.3.4 and prebuilt 1.2.x from 1.3.5 on, so the
+    # 1.3 line is measured on both.
     AdapterName.LANGGRAPH: (
-        Measured("langgraph", ("1.2",)),
-        Measured("langgraph-prebuilt", ("1.1",)),
+        Measured("langgraph", ("1.2", "1.3")),
+        Measured("langgraph-prebuilt", ("1.1", "1.2")),
     ),
     # 0.23 lists an agent's tools inside the agent's span rather than before opening it, so an
     # MCP listing and a failing tool gate land under the agent there, and its streamed path

@@ -81,17 +81,20 @@ test = [
     # connect path is skipped rather than red.
     "uvloop>=0.17",
     "claude-agent-sdk>=0.2,<0.3",
-    # Only 1.2.x is measured. The `invoke`->`stream` delegation direction and the
-    # `pregel._runner` seam are unverified on 1.0.x/1.1.x and on anything newer.
-    # Capped at the measured minor so CI tests exactly what the adapter's table of
+    # 1.2.x and 1.3.x are measured. The `invoke`->`stream` delegation direction and
+    # the `pregel._runner` seam are unverified on 1.0.x/1.1.x and on anything newer.
+    # Capped at the measured lines so CI tests exactly what the adapter's table of
     # tested versions (`_adapters/_measured.py`) claims; a host on another version
-    # is told so once at `init()`.
-    "langgraph>=1.2,<1.3",
+    # is told so once at `init()`. langgraph 1.3 needs Python 3.11, so this range
+    # resolves to the newest 1.2.x on 3.10 and to the newest 1.3.x on 3.11 and later.
+    "langgraph>=1.2,<1.4",
     # The LangGraph adapter's tool seam patches `langgraph.prebuilt`, which ships
     # in this separately versioned distribution. Declared because the suite
     # measures it; the adapter's table of tested versions names it beside
-    # langgraph, and a test holds every pin here to that table.
-    "langgraph-prebuilt>=1.1,<1.2",
+    # langgraph, and a test holds every pin here to that table. Which line installs
+    # is langgraph's choice. It requires prebuilt 1.1.x up to 1.3.4 and 1.2.x from
+    # 1.3.5 on.
+    "langgraph-prebuilt>=1.1,<1.3",
     # 0.22.x through 0.28.x are measured: the Responses request shape on
     # Runner.run / Runner.run_streamed, the `transfer_to_<agent>` handoff tool
     # name, the trace exporter's hardcoded `/v1/traces/ingest` endpoint and the
