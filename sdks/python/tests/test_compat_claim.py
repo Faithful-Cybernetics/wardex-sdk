@@ -367,7 +367,9 @@ def test_a_file_keeps_the_line_endings_it_came_with(tree):
     for name in (claim.MEASURED, claim.PYPROJECT, claim.README):
         data = (tree / name).read_bytes()
         assert data.count(b"\r\n") == data.count(b"\n") > 0, name
-    bumped = (tree / claim.PYPROJECT).read_bytes().replace(b'"0.7.0b1"', b'"9.9.9"', 1)
+    package = (tree / claim.PYPROJECT).read_bytes()
+    bumped = re.sub(rb'(?m)^(version\s*=\s*)"[^"]*"', rb'\g<1>"9.9.9"', package, count=1)
+    assert bumped != package
     (tree / claim.PYPROJECT).write_bytes(bumped)
     assert claim.main(["sync"], root=tree) == 0
     data = (tree / claim.README).read_bytes()
