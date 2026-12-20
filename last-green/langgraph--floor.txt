@@ -758,8 +758,8 @@ uuid-utils==0.16.0 \
     --hash=sha256:f44b65ae0c329843817d9c90e36a7a3c677b413bf407c99e67db874dac49dad3 \
     --hash=sha256:f7ae4168e1ca0ae69d24207645a8b3cd2b641a0ad15058eda17d2c9898aa89d3 \
     --hash=sha256:fbcac6e6710aa2e4bfbb81762758e01470dc56d5048ba4253acc77c9833568ff
-/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:ba9215098d744f58f646e85eaa4ed31bbcb2fbb2b80a54c37acc0ba553d5161b
+/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
+    --hash=sha256:6c5ae225893077203462582848bff91f73c18eee00a6dde45490953f92c147cf
 xxhash==3.7.0 \
     --hash=sha256:01cf5c5333aed26cc8d5eea33b8d6398e085e365a704b7372fabdf7ab06441a9 \
     --hash=sha256:030c0fd688fce3569fbb49a2feefd4110cbb0b650186fb4610759ecfac677548 \

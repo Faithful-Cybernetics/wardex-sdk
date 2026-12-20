@@ -1,6 +1,6 @@
 # Compatibility of the default branch
 
-What the daily run found for wardex built from `main` (version string `0.7.0b1`, commit `e96c81a374`). 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `426cc1e3ea`, `devbranch--openai_agents` at `426cc1e3ea`.
+What the daily run found for wardex built from `main` (version string `0.7.0b2`, commit `2dcf04c0a3`). 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `426cc1e3ea`, `devbranch--openai_agents` at `426cc1e3ea`.
 
 Generated on 20 Dec 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
 
@@ -37,6 +37,7 @@ Generated on 20 Dec 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
+| Hermes release (watching) | newer than the tested range | `hermes-agent v1.0.8` | `3.14` | pass | 20 Dec 2026 | - |
 | Hermes release (watching) | newest tested release | `hermes-agent v1.0.7` | `3.14` | pass | 20 Dec 2026 | - |
 | Hermes release (watching) | earlier tested release | `hermes-agent v0.23.3` | `3.14` | pass | 20 Dec 2026 | - |
 
