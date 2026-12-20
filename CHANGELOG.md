@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0b2] - 2026-12-20
+
 ### Added
 
 - **The README shows what each adapter was run against, and when.** A table
