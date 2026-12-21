@@ -374,9 +374,9 @@ httpx==0.29.0 \
 httpx2==2.18.1 \
     --hash=sha256:72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372 \
     --hash=sha256:f88c9d269efd0b6ee4a8e646a58d2729e91deca8573c99b735de5c9623cb58d6
-hyperframe==6.1.0 \
-    --hash=sha256:b03380493a519fce58ea5af42e4a42317bf9bd425596f7a0835ffce80f1a42e5 \
-    --hash=sha256:f630908a00854a7adeabd6382b43923a4c4cd4b821fcb527e6ab9e15382a3b08
+hyperframe==6.2.0 \
+    --hash=sha256:80a5e52b7efc9c70297820a50cf413effc0c64be2a3c8debbb8a9d9a7c24e84f \
+    --hash=sha256:85989d88c5a03aefbd2188baabf662dd7940f8039d4d8196ebd69b36958f9046
 idna==3.22 \
     --hash=sha256:136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed \
     --hash=sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
@@ -504,7 +504,7 @@ mcp-types==2.4.0 \
 openai==3.74.1 \
     --hash=sha256:9ec74ea45877387c6eb84c18eeedf2b7ca1327cd164d1a3abe1cb0d36cd28c6a \
     --hash=sha256:d929e767ec9f855e329778ec1d2b10e6620808d7abe2665a70612ce3c33f63ba
-openai-agents @ git+https://github.com/openai/openai-agents-python@c671013a51ed61c3ac7610aa0680d46f45ab6ff8
+openai-agents @ git+https://github.com/openai/openai-agents-python@6861fec7b31b5ac91e1c1e3e90eb0ca5cf9adcdf
 opentelemetry-api==1.46.2 \
     --hash=sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16 \
     --hash=sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e
@@ -838,8 +838,8 @@ urllib3==2.8.1 \
 uvicorn==0.58.0 \
     --hash=sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e \
     --hash=sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f
-/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:9daf1f9fdd3fc155915c5cbbd20be3267f1ca94769bd3cf43f0536b67170b0cf
+/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
+    --hash=sha256:305eaffd559a89b4d5a22f02b104c6153cbf95b66cf0e5edaf2369adf908a3d2
 websockets==17.4 \
     --hash=sha256:00ad98e4bb0df7a6711c645eec16d5a9fdf99f0692bd4f5b6cb85a68677ba8df \
     --hash=sha256:0132e3cbd3f5cfc1ec77588961b302d72a02e2603b82c2c23fd5fb59dc4fa206 \

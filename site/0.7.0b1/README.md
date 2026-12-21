@@ -2,7 +2,7 @@
 
 What the daily run found for `wardex-sdk==0.7.0b1` as PyPI serves it, with the tests of its own tag `python-v0.7.0b1`.
 
-Generated on 20 Dec 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
+Generated on 21 Dec 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
 
 ## claude-agent-sdk
 

@@ -1,8 +1,8 @@
 # Compatibility of wardex 0.7.0b2, before its release is run
 
-The daily run has not yet run `wardex-sdk==0.7.0b2` as PyPI serves it: it is not published, or no run since has planned it. As long as none has, this page shows what the run found for wardex built from `main`, whose version string that is (commit `2dcf04c0a3`). No row here is a result of the published wheel. 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `426cc1e3ea`, `devbranch--openai_agents` at `426cc1e3ea`.
+The daily run has not yet run `wardex-sdk==0.7.0b2` as PyPI serves it: it is not published, or no run since has planned it. As long as none has, this page shows what the run found for wardex built from `main`, whose version string that is (commit `2dcf04c0a3`). No row here is a result of the published wheel.
 
-Generated on 20 Dec 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
+Generated on 21 Dec 2026 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
 
 ## all_frameworks
 
@@ -49,7 +49,7 @@ Generated on 20 Dec 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| development branch (watching) | head of the default branch | `langgraph head-88bcebd3ff, langgraph-prebuilt head-88bcebd3ff` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| development branch (watching) | head of the default branch | `langgraph head-88bcebd3ff, langgraph-prebuilt head-88bcebd3ff` | `3.14` | pass | 21 Dec 2026 | 21 Dec 2026 |
 | framework release | newest tested release | `langgraph 1.3.5, langgraph-prebuilt 1.2.0` | `3.14` | pass | 20 Dec 2026 | 20 Dec 2026 |
 | framework release | newest tested release, oldest Python | `langgraph 1.2.25` | `3.10` | pass | 20 Dec 2026 | 20 Dec 2026 |
 | framework release | oldest tested release | `langgraph 1.2.0, langgraph-prebuilt 1.1.0` | `3.10` | pass | 20 Dec 2026 | 20 Dec 2026 |
@@ -64,7 +64,7 @@ Generated on 20 Dec 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| development branch (watching) | head of the default branch | `openai-agents head-c671013a51` | `3.14` | pass | 19 Dec 2026 | 19 Dec 2026 |
+| development branch (watching) | head of the default branch | `openai-agents head-6861fec7b3` | `3.14` | pass | 21 Dec 2026 | 21 Dec 2026 |
 | beside another instrumentation (watching) | newest tested release | `openai-agents 0.28.0` | `3.14` | pass | 20 Dec 2026 | 20 Dec 2026 |
 | framework release | newest tested release | `openai-agents 0.28.0` | `3.14` | pass | 20 Dec 2026 | 20 Dec 2026 |
 | framework release | newest tested release, oldest Python | `openai-agents 0.28.0` | `3.10` | pass | 20 Dec 2026 | 20 Dec 2026 |

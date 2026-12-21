@@ -210,12 +210,12 @@ jsonpatch==1.49 \
 jsonpointer==3.12 \
     --hash=sha256:7a3dcc11b64053eaa9c549e85e413f8d40a075215f793a331bed9182a14251ae \
     --hash=sha256:89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19
-langchain==1.7.0 \
-    --hash=sha256:3bc542540004ad1af9390593f774e16601068eb6e82e1f36364a3b89ef5d74d4 \
-    --hash=sha256:5ba88989e2d3f06e25f82f71bbf9f62f1a7813a9363ff532416f21d23552c89e
-langchain-core==1.9.5 \
-    --hash=sha256:4547d020187d68b430185647b6ab07ae9005a422e42e4d7198b50b9e4e33be3f \
-    --hash=sha256:85b500f1b685dcd2999b4a34e5764d46f2bcd51c8c1266e1157f61dc8169b7a2
+langchain==1.7.1 \
+    --hash=sha256:23d3d32b8e8b1eb0409f14d27acf0edbfd606831ee3cfc43ed9e5cfc56cec9fa \
+    --hash=sha256:764a3f4827b328217d213df3f3e984bc3af2ea74644a3a9bcffecf6329931cd1
+langchain-core==1.9.6 \
+    --hash=sha256:d9ea6c5c1740cebb045b0f9d7bf05108d751ffcc97864ace27de62507048d275 \
+    --hash=sha256:da9ae579615a3b4fc03f98d8df7be08d5889efad06a08eb9fc96ab2020fb62ec
 langchain-protocol==0.0.22 \
     --hash=sha256:61267bc9f478c9df35ccdafd9fdf556b2698435232d59def54b3809bb02585bb \
     --hash=sha256:d264998a507b735320c15a7b366051cbf41e21f771bea1b03a911f2c58af02e7
@@ -223,9 +223,9 @@ langgraph @ git+https://github.com/langchain-ai/langgraph@88bcebd3ffcc98d1ddc0ec
 langgraph-checkpoint @ git+https://github.com/langchain-ai/langgraph@88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e#subdirectory=libs/checkpoint
 langgraph-prebuilt @ git+https://github.com/langchain-ai/langgraph@88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e#subdirectory=libs/prebuilt
 langgraph-sdk @ git+https://github.com/langchain-ai/langgraph@88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e#subdirectory=libs/sdk-py
-langsmith==0.18.0 \
-    --hash=sha256:10def7d947a0003d59ef183df32f3c31ae68e77334a43e1ca5d010405dc39477 \
-    --hash=sha256:60af85be6e2386dcb54f006ef2836e81639e38a6f7ddf7e81a28c06012b6d103
+langsmith==0.18.1 \
+    --hash=sha256:7abd09e3bb6b35b1e0e4404b0aacb5ac0f45f03d9be644bc02daa54c2e4757d3 \
+    --hash=sha256:c1ff69413bcc9b3d4ccabc82e3a002b4515e9aee5e7a430833bcf87fb2091715
 meteorjson==3.13.0 \
     --hash=sha256:05126ca8ba5054cdcdaa86d63e6f09713c45b8259f89496a0d1f43a55fb07c7f \
     --hash=sha256:060c6f30fbd96e9413ff34a5320c3074b50e8624c4e5521c01f02579773c0eaf \
@@ -731,8 +731,8 @@ uuid-utils==1.3.0 \
     --hash=sha256:fb90630d1020c3af7522be4ad58ad6a85e34e3bf898b660827483c5617923338 \
     --hash=sha256:fc16fb6392179b1ebc26d65bc7cb0950a45f7e0606c9646a8b91be010179a45c \
     --hash=sha256:ff1a28d9986c09d722fa633ca7f2e91cea78fcd3e10b4938f38b0274448674f0
-/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:9daf1f9fdd3fc155915c5cbbd20be3267f1ca94769bd3cf43f0536b67170b0cf
+/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
+    --hash=sha256:305eaffd559a89b4d5a22f02b104c6153cbf95b66cf0e5edaf2369adf908a3d2
 websockets==17.4 \
     --hash=sha256:00ad98e4bb0df7a6711c645eec16d5a9fdf99f0692bd4f5b6cb85a68677ba8df \
     --hash=sha256:0132e3cbd3f5cfc1ec77588961b302d72a02e2603b82c2c23fd5fb59dc4fa206 \
