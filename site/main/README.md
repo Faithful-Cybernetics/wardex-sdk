@@ -9,20 +9,20 @@ Generated on 22 Dec 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.201, langgraph 1.3.5, langgraph-prebuilt 1.2.0, openai-agents 0.28.0, pydantic-ai-slim 2.83.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.203, langgraph 1.3.6, langgraph-prebuilt 1.2.0, openai-agents 0.28.0, pydantic-ai-slim 2.83.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 
 ## claude-agent-sdk
 
 - Tested range, as this build states it: `claude-agent-sdk` 0.2.x
 - Evidence: the framework's Python package runs against recorded output of `claude CLI 2.1.286`, replayed. A pass does not show that a newer build of that program behaves the same.
-- Newest release on PyPI when last planned: `0.2.201`
+- Newest release on PyPI when last planned: `0.2.203`
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| framework release | newest tested release | `claude-agent-sdk 0.2.201` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
-| framework release | newest tested release, oldest Python | `claude-agent-sdk 0.2.201` | `3.10` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| framework release | newest tested release | `claude-agent-sdk 0.2.203` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| framework release | newest tested release, oldest Python | `claude-agent-sdk 0.2.203` | `3.10` | pass | 22 Dec 2026 | 22 Dec 2026 |
 | framework release | oldest tested release | `claude-agent-sdk 0.2.82` | `3.10` | pass | 22 Dec 2026 | 22 Dec 2026 |
-| live program (watching) | newest tested release | `claude-agent-sdk 0.2.201` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| live program (watching) | newest tested release | `claude-agent-sdk 0.2.203` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 
 ## codex_exec
 
@@ -39,22 +39,22 @@ Generated on 22 Dec 2026 from the run records on this branch; nothing here is wr
 |---|---|---|---|---|---|---|
 | Hermes release (watching) | newer than the tested range | `hermes-agent v1.0.8` | `3.14` | pass | 22 Dec 2026 | - |
 | Hermes release (watching) | newest tested release | `hermes-agent v1.0.7` | `3.14` | pass | 22 Dec 2026 | - |
-| Hermes release (watching) | earlier tested release | `hermes-agent v0.23.3` | `3.14` | could not be installed (index or network) | 22 Dec 2026 | - |
+| Hermes release (watching) | earlier tested release | `hermes-agent v0.23.3` | `3.14` | pass | 22 Dec 2026 | - |
 
 ## langgraph
 
 - Tested range, as this build states it: `langgraph` 1.2.x, 1.3.x; `langgraph-prebuilt` 1.1.x, 1.2.x
 - Evidence: the framework itself runs in the test.
-- Newest release on PyPI when last planned: `1.3.5`
+- Newest release on PyPI when last planned: `1.3.6`
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
 | development branch (watching) | head of the default branch | `langgraph head-88bcebd3ff, langgraph-prebuilt head-88bcebd3ff` | `3.14` | pass | 21 Dec 2026 | 21 Dec 2026 |
-| framework release | newest tested release | `langgraph 1.3.5, langgraph-prebuilt 1.2.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| framework release | newest tested release | `langgraph 1.3.6, langgraph-prebuilt 1.2.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 | framework release | newest tested release, oldest Python | `langgraph 1.2.25` | `3.10` | pass | 22 Dec 2026 | 22 Dec 2026 |
 | framework release | oldest tested release | `langgraph 1.2.0, langgraph-prebuilt 1.1.0` | `3.10` | pass | 22 Dec 2026 | 22 Dec 2026 |
 | framework release | newest patch of a tested line | `langgraph 1.2.25` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
-| beside another instrumentation (watching) | newest tested release | `langgraph 1.3.5, langgraph-prebuilt 1.2.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| beside another instrumentation (watching) | newest tested release | `langgraph 1.3.6, langgraph-prebuilt 1.2.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 
 ## openai-agents
 
@@ -82,7 +82,7 @@ Generated on 22 Dec 2026 from the run records on this branch; nothing here is wr
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `langgraph 1.3.5, langgraph-prebuilt 1.2.0, openai-agents 0.28.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| frameworks together (watching) | newest tested release | `langgraph 1.3.6, langgraph-prebuilt 1.2.0, openai-agents 0.28.0` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 
 ## openai_agents__pydantic_ai
 

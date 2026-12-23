@@ -8,21 +8,21 @@ Generated on 22 Dec 2026 from the run records on this branch; nothing here is wr
 
 - Tested range, as this build states it: `claude-agent-sdk` 0.2.x
 - Evidence: the framework's Python package runs against recorded output of `claude CLI 2.1.286`, replayed. A pass does not show that a newer build of that program behaves the same.
-- Newest release on PyPI when last planned: `0.2.201`
+- Newest release on PyPI when last planned: `0.2.203`
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| published wardex release (watching) | newest tested release | `claude-agent-sdk 0.2.201` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| published wardex release (watching) | newest tested release | `claude-agent-sdk 0.2.203` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 
 ## langgraph
 
 - Tested range, as this build states it: `langgraph` 1.2.x; `langgraph-prebuilt` 1.1.x
 - Evidence: the framework itself runs in the test.
-- Newest release on PyPI when last planned: `1.3.5`
+- Newest release on PyPI when last planned: `1.3.6`
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| published wardex release (watching) | newer than the tested range | `langgraph 1.3.5` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
+| published wardex release (watching) | newer than the tested range | `langgraph 1.3.6` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 | published wardex release (watching) | newest tested release | `langgraph 1.2.25, langgraph-prebuilt 1.1.3` | `3.14` | pass | 22 Dec 2026 | 22 Dec 2026 |
 
 ## openai-agents
