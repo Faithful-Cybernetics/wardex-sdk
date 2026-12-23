@@ -213,9 +213,9 @@ iniconfig==2.3.1 \
 jsonpatch==1.46 \
     --hash=sha256:c378bd159fe90a56a12cae2fae5d12eb0aacab6a8925fe468609a36cc91867d3 \
     --hash=sha256:c7dcedaaf43481aff955193010f4218694fad394453436ab1dc2ae6390d1f4ff
-jsonpointer==3.12 \
-    --hash=sha256:7a3dcc11b64053eaa9c549e85e413f8d40a075215f793a331bed9182a14251ae \
-    --hash=sha256:89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19
+jsonpointer==3.13 \
+    --hash=sha256:55582f38c602adab3fb6866643d5aa60c5744c716f1aec98f943f3d5bccebf20 \
+    --hash=sha256:692647a7b826f64d834c113338178b1f30517ca186f1bc784dbdb69c81d0ad52
 langchain==1.4.10 \
     --hash=sha256:959182134779e7d585b509f74253e96bb8bcf7a816ba16206597493df2e4ce47 \
     --hash=sha256:e398fc0488b592a37cbe4fcdbcec2a97211f4f5179fdeba70f94b0c5bee20da7
@@ -795,7 +795,7 @@ uuid-utils==0.20.0 \
     --hash=sha256:fe039dd1e46bc1d4767a973bb6330f5c8b671422664af01c39af90a3decfc253 \
     --hash=sha256:ffa0842a682f65b565befbfcf792b7b029edfb3cffaeb8dc382c458f49980591
 /home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:90008f10236ae75bbc28ebd1a3cccc495eca7df061e65a436b3f4068e1ebc637
+    --hash=sha256:f6664bf816d5f16412008591267e286f648141cb9b97ec744b45ab6b84a52ed4
 websockets==16.1.1 \
     --hash=sha256:01fbdcbac298efe19360b94bc0039c8f746f0220ba570f327577bfee81059175 \
     --hash=sha256:024193f8551a2b0eafbdd160911012c4e6c228c28430c84433253299a9e42d6a \

@@ -531,4 +531,4 @@ uvicorn==0.48.0 \
     --hash=sha256:48097851328b87ec36117d3d575234519eb58c2b22d79666e9bbc6c49a761dad \
     --hash=sha256:a5504207195d08c2511bf9125ede5ac4a4b71725d519e758d01dcf0bc2d31c37
 /home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:90008f10236ae75bbc28ebd1a3cccc495eca7df061e65a436b3f4068e1ebc637
+    --hash=sha256:f6664bf816d5f16412008591267e286f648141cb9b97ec744b45ab6b84a52ed4
