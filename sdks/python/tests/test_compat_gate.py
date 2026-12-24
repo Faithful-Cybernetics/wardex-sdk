@@ -926,3 +926,16 @@ def test_a_line_and_the_list_that_disagree_about_the_schedule_stop():
     lines = [{**green[0], "run": {**green[0]["run"], "cadence": "weekly"}}, green[1]]
     decision = _judge(lines, _listed(green))
     assert decision["pass"] is False and "does not agree with the list" in decision["reasons"][0]
+
+
+def test_nothing_is_published_without_the_gate_and_the_gate_can_only_read():
+    """`publish` waits for the gate, the gate judges the commit being released, and the
+    workflow gives it no way to write: a job that reads records must not be a way in."""
+    text = (_REPO / ".github/workflows/release-python.yml").read_text(encoding="utf-8")
+    assert "\npermissions:\n  contents: read\n" in text
+    publish = text.split("\n  publish:")[1]
+    needs = publish.split("needs: [")[1].split("]")[0].split(", ")
+    assert "compat-gate" in needs and {"build", "smoke", "gate"} <= set(needs)
+    job = text.split("\n  compat-gate:")[1].split("\n  publish:")[0]
+    assert 'gate.py --commit "$GITHUB_SHA"' in job and "persist-credentials: false" in job
+    assert "permissions:" not in job and "secrets." not in job and "if:" not in job
