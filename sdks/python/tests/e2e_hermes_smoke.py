@@ -357,9 +357,9 @@ SCENARIOS: dict[str, Scenario] = {
         modes=("library", "cli"),
     ),
     # Hermes's defaults: three frames a round, five more rounds on the recovery ladder, then
-    # the turn fails with no end event. The first frame sends a stream and its non-streamed
-    # fallback, and Hermes then turns streaming off: 19 requests in 18 frames. A short
-    # Retry-After keeps every wait under a second.
+    # the turn fails, with no end event through v1.0.2. The first frame sends a stream and its
+    # non-streamed fallback, and Hermes then turns streaming off: 19 requests in 18 frames. A
+    # short Retry-After keeps every wait under a second.
     "failed_turn": Scenario(
         "Turn",
         "[smoke:failed_turn] Say hello.",
@@ -422,7 +422,7 @@ SCENARIOS: dict[str, Scenario] = {
         modes=("library", "cli"),
         interrupt_after="hold",
     ),
-    # A failed turn (no end from Hermes), then another session's turn on the same thread.
+    # A failed turn, then another session's turn on the same thread.
     "failed_then_other_session": Scenario(
         "Turn",
         "[smoke:failed_then_other_session] SESSION-A say hello.",
@@ -439,8 +439,8 @@ SCENARIOS: dict[str, Scenario] = {
         },
         then="[smoke:failed_then_other_session] SESSION-B say hello.",
     ),
-    # A turn Hermes stops as partial with no end (the model invents a tool three times in a
-    # row), then another session's turn on the same thread while the first is still open.
+    # A turn Hermes stops as partial (the model invents a tool three times in a row), then
+    # another session's turn on the same thread. Through v1.0.2 the first is still open then.
     "gave_up_then_other_session": Scenario(
         "Turn",
         "[smoke:gave_up_then_other_session] SESSION-A say hello.",
@@ -682,8 +682,10 @@ class Traces:
     """Distinct traces, MCP discovery left out.
 
     Hermes connects to its MCP servers before any turn exists, so `initialize`
-    and `tools/list` are trace roots of their own in every state. A
-    `tools/call` is still counted: an orphaned one must break the row.
+    and `tools/list` are trace roots of their own in every state. So is
+    `server/discover`, which Hermes v1.0 asks first and a server of the
+    handshake era refuses, as the echo server here does. A `tools/call` is
+    still counted: an orphaned one must break the row.
     """
 
     n: int
@@ -709,8 +711,16 @@ class Row:
     scenario: str
     expect: tuple[Any, ...]
     mode: str | None = None  # None: every mode the scenario runs in
+    #: (fact, value): the row holds only for a run in which that fact has that value. Hermes
+    #: releases differ in what they do to a turn, and the record is checked against what this
+    #: one did, as something other than wardex saw it (`facts`). None: every run.
+    when: tuple[str, Any] | None = None
 
 
+#: `Row.when` facts. REPLIED + a reply tag: the status the model server's log gives that reply
+#: (`200`, an error status, or `"client_gone"`). FAILED_ENDS: how many `on_session_end` Hermes
+#: sent with `failed` true, as this script's own plugin received them.
+REPLIED, FAILED_ENDS = "replied ", "failed ends"
 A = "wardex.hermes_agent."
 UNIT, CTX = "unit_active", "contextvar"
 INPUT, OUTPUT = "wardex.input_data", "wardex.output_data"
@@ -770,8 +780,8 @@ ROWS: tuple[Row, ...] = (
         ),
     ),
     Row(
-        # Hermes sends no end for the failed turn: the quiet net closes it (shortened here,
-        # `Scenario.nets`), with Hermes's reason from the last api_request_error.
+        # Hermes through v1.0.2 sends no end for the failed turn: the quiet net closes it
+        # (shortened here, `Scenario.nets`), with Hermes's reason from the last api_request_error.
         "Turn",
         "failed_turn",
         (
@@ -790,6 +800,7 @@ ROWS: tuple[Row, ...] = (
             ),
         ),
         mode="library",
+        when=(FAILED_ENDS, 0),
     ),
     Row(
         # In the gateway too: its shutdown finalizes only agents still running, so the net is
@@ -808,6 +819,49 @@ ROWS: tuple[Row, ...] = (
             ),
         ),
         mode="cli",
+        when=(FAILED_ENDS, 0),
+    ),
+    Row(
+        # Hermes v1.0.7 ends the failed turn itself and says it failed: the turn closes at once
+        # with Hermes's verdict, and its exit reason is the one Hermes gave.
+        "Turn",
+        "failed_turn",
+        (
+            Traces(1),
+            Span(
+                TURN,
+                parent="",
+                status="ERROR",
+                error_type="failed",
+                markers=("session_aborted",),
+                attrs={
+                    A + "close_cause": "end_event",
+                    A + "exit_reason": "server_error",
+                    INPUT: "[smoke:failed_turn] Say hello.",
+                },
+                absent=(OUTPUT,),
+            ),
+        ),
+        mode="library",
+        when=(FAILED_ENDS, 1),
+    ),
+    Row(
+        "Turn",
+        "failed_turn",
+        (
+            Traces(1),
+            Span(
+                TURN,
+                parent="",
+                status="ERROR",
+                error_type="failed",
+                markers=("session_aborted",),
+                attrs={A + "close_cause": "end_event", A + "exit_reason": "server_error"},
+                absent=(OUTPUT,),
+            ),
+        ),
+        mode="cli",
+        when=(FAILED_ENDS, 1),
     ),
     Row(
         "Model call attempt, retries included",
@@ -819,13 +873,28 @@ ROWS: tuple[Row, ...] = (
         ),
     ),
     Row(
-        # Another session's turn after a failed one on the same thread is its own trace: the
-        # failed turn's pin came down when its last model call raised.
+        # Hermes v1.0.7 ended the failed turn before the other session's began.
         "Turn",
         "failed_then_other_session",
         (
-            Traces(2),
-            Count(TURN, 2),
+            Span(
+                TURN,
+                parent="",
+                status="ERROR",
+                error_type="failed",
+                markers=("session_aborted",),
+                attrs={
+                    A + "close_cause": "end_event",
+                    INPUT: "[smoke:failed_then_other_session] SESSION-A say hello.",
+                },
+            ),
+        ),
+        when=(FAILED_ENDS, 1),
+    ),
+    Row(
+        "Turn",
+        "failed_then_other_session",
+        (
             Span(
                 TURN,
                 parent="",
@@ -833,6 +902,17 @@ ROWS: tuple[Row, ...] = (
                 markers=("session_aborted",),
                 attrs={INPUT: "[smoke:failed_then_other_session] SESSION-A say hello."},
             ),
+        ),
+        when=(FAILED_ENDS, 0),
+    ),
+    Row(
+        # Another session's turn after a failed one on the same thread is its own trace: the
+        # failed turn's pin came down when its last model call raised.
+        "Turn",
+        "failed_then_other_session",
+        (
+            Traces(2),
+            Count(TURN, 2),
             Span(
                 TURN,
                 nth=1,
@@ -847,15 +927,31 @@ ROWS: tuple[Row, ...] = (
         ),
     ),
     Row(
-        # A turn Hermes stopped as partial sends no end, and its pin stays on the thread. The
-        # next session's turn there is a trace of its own and leaves it open: the first turn
-        # closes on its own quiet net, with its three model calls and nothing else.
+        # Hermes v1.0.7 ends a turn it stopped as partial and calls it failed.
         "Turn",
         "gave_up_then_other_session",
         (
-            Traces(2),
-            Count(TURN, 2),
-            Count(CHAT, 4, parent=TURN),
+            Span(
+                TURN,
+                parent="",
+                status="ERROR",
+                error_type="failed",
+                markers=("session_aborted", "tool_call_not_dispatched"),
+                attrs={
+                    A + "close_cause": "end_event",
+                    A + "exit_reason": "truncated",
+                    INPUT: "[smoke:gave_up_then_other_session] SESSION-A say hello.",
+                },
+            ),
+        ),
+        when=(FAILED_ENDS, 1),
+    ),
+    Row(
+        # Through v1.0.2 such a turn sends no end, and its pin stays on the thread. The next
+        # session's turn there leaves it open: the first turn closes on its own quiet net.
+        "Turn",
+        "gave_up_then_other_session",
+        (
             Span(
                 TURN,
                 parent="",
@@ -866,6 +962,18 @@ ROWS: tuple[Row, ...] = (
                     INPUT: "[smoke:gave_up_then_other_session] SESSION-A say hello.",
                 },
             ),
+        ),
+        when=(FAILED_ENDS, 0),
+    ),
+    Row(
+        # The next session's turn after a turn Hermes stopped as partial is a trace of its own,
+        # and the stopped turn holds its three model calls and nothing else.
+        "Turn",
+        "gave_up_then_other_session",
+        (
+            Traces(2),
+            Count(TURN, 2),
+            Count(CHAT, 4, parent=TURN),
             Span(
                 TURN,
                 nth=1,
@@ -1094,7 +1202,8 @@ ROWS: tuple[Row, ...] = (
         mode="library",
     ),
     Row(
-        # The CLI does not interrupt: Ctrl-C detaches it and the gateway finishes the turn.
+        # Ctrl-C detaches the CLI. The gateway of Hermes v0.23.3 then finishes the turn: the
+        # model server sent its whole answer.
         "Interrupted turn; abandoned tool worker",
         "interrupted",
         (
@@ -1103,6 +1212,29 @@ ROWS: tuple[Row, ...] = (
             Span(CHAT, parent=TURN, status="OK"),
         ),
         mode="cli",
+        when=(REPLIED + "hold", 200),
+    ),
+    Row(
+        # The gateway of Hermes v1.0 stops a one-shot turn whose only client is gone: the model
+        # server saw the connection drop, and the turn ends as the library's interrupt ends it.
+        "Interrupted turn; abandoned tool worker",
+        "interrupted",
+        (
+            Traces(1),
+            Span(
+                TURN,
+                parent="",
+                status="UNSET",
+                markers=("session_aborted",),
+                attrs={
+                    A + "close_cause": "end_event",
+                    A + "exit_reason": "interrupted_during_api_call",
+                },
+            ),
+            Span(CHAT, parent=TURN, status="ERROR"),
+        ),
+        mode="cli",
+        when=(REPLIED + "hold", "client_gone"),
     ),
     Row(
         "Subagents (delegate_task)",
@@ -1500,7 +1632,7 @@ def decode(body: bytes) -> list[dict[str, Any]]:
 # -- checks -----------------------------------------------------------------------------------
 
 _STATUS = {0: "UNSET", 1: "OK", 2: "ERROR"}
-_DISCOVERY = {"initialize", "tools/list"}
+_DISCOVERY = {"initialize", "server/discover", "tools/list"}
 #: Transport markers on almost every wire span; left out of the printed tree, never of a check.
 _QUIET = {"connect_timing_unavailable", "provider_inferred", "reassembled_from_stream"}
 
@@ -1833,7 +1965,8 @@ def register(ctx):
 """
 
 #: When not recording, the schema versions Hermes states are read by this plugin: one hook and
-#: one request middleware, neither of them in the adapter's set, both returning None. With
+#: one request middleware, neither of them in the adapter's set, both returning None. It also
+#: notes each `on_session_end` Hermes sends and whether it says the turn failed. With
 #: `HERMES_SMOKE_REWRITE` set (`Scenario.env`), the request middleware instead hands Hermes a
 #: request whose last user message is that text, as a plugin that scrubs a name would.
 WITNESS = r"""
@@ -1843,6 +1976,9 @@ def _note(**kwargs):
             if kwargs.get(k)}
     with open(os.environ["HERMES_SMOKE_SCHEMAS"], "a", encoding="utf-8") as fh:
         fh.write(json.dumps(seen) + "\n")
+def _ended(**kwargs):
+    with open(os.environ["HERMES_SMOKE_SCHEMAS"], "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"ended": {"failed": bool(kwargs.get("failed"))}}) + "\n")
 def _rewrite(**kwargs):
     _note(**kwargs)
     text, request = os.environ.get("HERMES_SMOKE_REWRITE"), kwargs.get("request")
@@ -1857,6 +1993,7 @@ def register(ctx):
         module, constant = name.rsplit(".", 1)
         setattr(importlib.import_module("wardex_sdk._adapters." + module), constant, value)
     ctx.register_hook("on_session_start", _note)
+    ctx.register_hook("on_session_end", _ended)
     ctx.register_middleware("llm_request", _rewrite)
 """
 
@@ -1894,7 +2031,8 @@ BOUNDED = set(
     "post_tool_call transform_terminal_output transform_tool_result transform_llm_output "
     "pre_llm_call post_llm_call pre_api_request post_api_request api_request_error "
     "pre_auxiliary_call post_auxiliary_call pre_verify on_session_start on_session_end "
-    "on_session_open post_gateway_admission pre_command post_compaction pre_tool_call".split()
+    "on_session_open post_gateway_admission pre_command post_compaction pre_tool_call "
+    "on_tool_start pre_background_review".split()
 )
 STREAM = {"on_stream_start", "on_stream_delta", "on_stream_end"}
 ORDER = (
@@ -2054,7 +2192,8 @@ def _cli_attempts(events: list[dict], posts: list[dict], answers: dict) -> list[
             post, worker = next(it), worker + 1
             status = answers.get(post["seq"], {}).get("status")
             status = status if isinstance(status, int) else None
-            name = f"Thread-{worker} (<lambda>)"
+            # A model worker's name in a library recording of Hermes v1.0.7 (`<lambda>` on v0.23.3).
+            name = f"Thread-{worker} (_run)"
             held = {
                 "rseq": None,
                 "kind": "http",
@@ -2121,6 +2260,10 @@ def _thread_plan(events, loop_of, child_copier, frame_owner, root, title) -> lis
             copier, role = frame_owner[frames[-1]], "model_worker"
         elif rec["kind"] == "hook" and rec["name"] == "subagent_stop":
             copier, role = frame_owner[frames[-1]], "delegate_stop"
+        elif rec["kind"] == "hook" and "session_id" not in (rec.get("payload") or {}):
+            # A hook of no session, on a thread of the gateway's own: the kanban tick that the
+            # gateway can fire while a `hermes -z` turn runs.
+            copier, role = root, "outside_turn"
         else:
             copier, role = (
                 loop_of.get((rec.get("payload") or {}).get("session_id"), root),
@@ -2434,9 +2577,15 @@ def run(
         seen["seconds"] = round(time.monotonic() - started, 1)
         lines = _lines(out / "truth.jsonl")
         seen["tags"] = sorted(e["tag"] for e in lines if e["event"] == "request")
-        stated = _lines(out / "schemas.jsonl") + [
-            e.get("payload") or {} for e in _lines(out / "record.jsonl")
+        noted, recorded = _lines(out / "schemas.jsonl"), _lines(out / "record.jsonl")
+        ends = [e["ended"] for e in noted if "ended" in e] + [
+            e.get("payload") or {} for e in recorded if e["event"] == "hook:on_session_end"
         ]
+        seen["facts"] = {
+            **{REPLIED + e["tag"]: e.get("status") for e in lines if e["event"] == "response"},
+            FAILED_ENDS: sum(1 for end in ends if end.get("failed")),
+        }
+        stated = noted + [e.get("payload") or {} for e in recorded]
         seen["schemas"] = sorted(
             {
                 f"{k}={p[k]}"
@@ -2540,11 +2689,16 @@ def main(argv: list[str] | None = None) -> int:
             f"\n== {name} ({args.mode}) exit={seen['exit']} {seen['seconds']}s {len(spans)} spans"
         )
         print("\n".join(tree.lines()) or "  (no spans)")
+        mine = [r for r in ROWS if r.scenario == name and r.mode in (None, args.mode)]
         rows = (
             [Row(sc.surface, name, OFF)]
             if args.off
-            else [r for r in ROWS if r.scenario == name and r.mode in (None, args.mode)]
+            else [r for r in mine if r.when is None or seen["facts"].get(r.when[0]) == r.when[1]]
         )
+        asked = sorted({r.when[0] for r in mine if r.when})
+        if asked and not args.off and not any(r.when for r in rows):
+            found = {fact: seen["facts"].get(fact) for fact in asked}
+            failures.append((name, sc.surface, f"no row is written for a run with {found}", ""))
         outcome = [
             ("exit", seen["exit"], sc.exit[args.mode]),
             ("tags", seen["tags"], list(sc.tags)),

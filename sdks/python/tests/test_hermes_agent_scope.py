@@ -215,7 +215,7 @@ def _looped(body: Callable[[FakeHermes], None]) -> Script:
 
 
 #: Recorded fixtures whose turn Hermes sent no end for.
-NO_END = frozenset({"failed_turn"})
+NO_END = frozenset({"failed_turn_no_end"})
 
 
 def _replay(name: str, *, closed_by_the_net: bool = False) -> Script:
@@ -465,7 +465,12 @@ SCOPE_ROWS: tuple[ScopeRow, ...] = (
               Span(TURN, parent="", source="trace_root", confidence=1.0, status="OK",
                    attrs={**_done, PREFIX + "exit_reason": "text_response(finish_reason=stop)",
                           "gen_ai.agent.name": "hermes"}))),
-    ScopeRow("turn-failed", "Turn", "fixture:failed_turn",
+    ScopeRow("turn-failed-ended", "Turn", "fixture:failed_turn", (f"{TURNS}::CLOSE_RULES",),
+             (Traces(1),
+              Span(TURN, parent="", status="ERROR", error_type="failed", markers=_aborted,
+                   attrs={PREFIX + "close_cause": "end_event",
+                          PREFIX + "exit_reason": "server_error"}))),
+    ScopeRow("turn-failed", "Turn", "fixture:failed_turn_no_end",
              (f"{TURNS}::CLOSE_RULES", f"{TURNS}::IDLE_AFTER_ERROR_S"),
              (Traces(1),
               Span(TURN, parent="", status="UNSET", markers=_aborted,
@@ -491,7 +496,8 @@ SCOPE_ROWS: tuple[ScopeRow, ...] = (
               Span(WIRE, parent=CHAT, source="contextvar", status="ERROR", error_type="503"),
               Span(WIRE, parent=CHAT, source="contextvar", status="OK"),
               UsageOnce(CHAT))),
-    ScopeRow("attempts-failed", "Model call attempt, retries included", "fixture:failed_turn",
+    ScopeRow("attempts-failed", "Model call attempt, retries included",
+             "fixture:failed_turn_no_end",
              (f"{FRAMES}::_exit",),
              (Span(CHAT, parent=TURN, status="ERROR", error_type="InternalServerError"),
               Span(WIRE, parent=CHAT, status="ERROR", error_type="500", n=2))),

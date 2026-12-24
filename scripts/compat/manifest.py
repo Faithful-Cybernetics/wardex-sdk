@@ -47,7 +47,8 @@ SUITE_TIMEOUT_S = 1500
 POINT_BUDGET_S = 2700
 
 
-#: `targets` are the distributions the table of tested versions names, primary
+#: `label` names the adapter on issues and pages; `title` is what the README calls the
+#: framework. `targets` are the distributions the table of tested versions names, primary
 #: first. `extras` are requested on a target so the framework's own bounds on
 #: them apply. `requires` is what every test file of the adapter imports
 #: beyond the target. An `optional` set is what only some files need: when it
@@ -59,6 +60,7 @@ POINT_BUDGET_S = 2700
 ADAPTERS: dict[str, dict] = {
     "openai_agents": {
         "label": "openai-agents",
+        "title": "OpenAI Agents SDK",
         "targets": ("openai-agents",),
         "extras": {},
         "imports": ("agents",),
@@ -70,6 +72,7 @@ ADAPTERS: dict[str, dict] = {
     },
     "langgraph": {
         "label": "langgraph",
+        "title": "LangGraph",
         "targets": ("langgraph", "langgraph-prebuilt"),
         "extras": {},
         "imports": ("langgraph.graph",),
@@ -81,6 +84,7 @@ ADAPTERS: dict[str, dict] = {
     },
     "anthropic_agent_sdk": {
         "label": "claude-agent-sdk",
+        "title": "Claude Agent SDK",
         "targets": ("claude-agent-sdk",),
         "extras": {},
         "imports": ("claude_agent_sdk",),
@@ -96,6 +100,7 @@ ADAPTERS: dict[str, dict] = {
     },
     "pydantic_ai": {
         "label": "pydantic-ai",
+        "title": "Pydantic AI",
         "targets": ("pydantic-ai-slim",),
         "extras": {"pydantic-ai-slim": "[openai]"},
         "imports": ("pydantic_ai",),
@@ -126,8 +131,107 @@ ADAPTERS: dict[str, dict] = {
 #: the records say so instead of saying nothing.
 REPLAY_ONLY: dict[str, dict] = {
     "codex_exec": {"label": "codex", "replay_of": "codex-cli 0.160.0"},
-    "hermes_agent": {"label": "hermes-agent", "replay_of": "Hermes Agent v0.23.3"},
+    "hermes_agent": {"label": "hermes-agent", "replay_of": "Hermes Agent v1.0.7"},
 }
+
+#: Frameworks run together in one environment, each at its newest tested release. Chosen
+#: on two grounds: the pair shares packages, so one's pins decide what the other gets
+#: (openai-agents and pydantic-ai share `openai` and `mcp`); or wardex itself ties them
+#: together (which adapter an MCP tool call belongs to depends on which are installed).
+#: The last one is every framework at once, the environment the pull-request jobs use.
+COMBINATIONS: dict[str, dict] = {
+    "openai_agents__pydantic_ai": {
+        "label": "openai-agents + pydantic-ai",
+        "members": ("openai_agents", "pydantic_ai"),
+    },
+    "openai_agents__langgraph": {
+        "label": "openai-agents + langgraph",
+        "members": ("openai_agents", "langgraph"),
+    },
+    "all_frameworks": {
+        "label": "every framework together",
+        "members": ("openai_agents", "langgraph", "anthropic_agent_sdk", "pydantic_ai"),
+    },
+}
+
+#: Other instrumentation libraries a user may have on in the same process. `distribution`
+#: is the library, and the plan requires its newest release by number. Required by name
+#: alone, the library is what the installer gives way on: when its newest release does
+#: not accept the newest release of some other package, an old release that states no
+#: bound is installed in its place, and the point speaks for a library nobody installs.
+#: `requires` is what turning the library on needs beyond it and the adapter's own
+#: environment. The driver runs the adapter's conformance workload alone and beside the
+#: library and compares the trees.
+NEIGHBOURS: dict[str, dict] = {
+    "openinference_openai_agents": {
+        "label": "OpenInference (openai-agents)",
+        "adapter": "openai_agents",
+        "distribution": "openinference-instrumentation-openai-agents",
+        "requires": ("opentelemetry-sdk",),
+    },
+    "openinference_langchain": {
+        "label": "OpenInference (LangChain)",
+        "adapter": "langgraph",
+        "distribution": "openinference-instrumentation-langchain",
+        "requires": ("opentelemetry-sdk", "langchain"),
+    },
+    "logfire_pydantic_ai": {
+        "label": "Logfire",
+        "adapter": "pydantic_ai",
+        "distribution": "logfire",
+        "requires": (),
+    },
+}
+NEIGHBOUR_DRIVER = "e2e_neighbour.py"
+
+#: The programs run for real. `adapter` with a tested range: the program comes inside that
+#: framework's wheel, at the newest tested release. `npm`: the program is an npm package;
+#: `claimed` is the release the README names, and the newest release is run beside it.
+CLI: dict[str, dict] = {
+    "anthropic_agent_sdk": {
+        "label": "claude",
+        "program": "claude",
+        "adapter": "anthropic_agent_sdk",
+    },
+    "codex_exec": {
+        "label": "codex",
+        "program": "codex",
+        "npm": "@openai/codex",
+        "claimed": "0.160.0",
+    },
+}
+CLI_DRIVER = "e2e_cli_live.py"
+
+#: Hermes Agent has no package on PyPI: it is run from a release tag of its repository.
+#: `claimed` are the tags the README names, oldest first: each is run, and the newest release
+#: tag beside them. A tag taken out of it is no longer run.
+HERMES: dict = {
+    "subject": "hermes_agent",
+    "label": "hermes-agent",
+    "repository": "NousResearch/hermes-agent",
+    "claimed": ("v0.23.3", "v1.0.7"),
+    "python": "3.14",
+}
+HERMES_DRIVER = "e2e_hermes_tag.py"
+
+#: Frameworks whose default branch is run weekly at its head. Two only: openai-agents
+#: releases about monthly and has never published a pre-release, so its branch is the only
+#: early view there is; LangGraph's branch moves several packages at once. `sources` maps
+#: each distribution to its folder in the repository ("" for the root).
+DEV_BRANCHES: dict[str, dict] = {
+    "openai_agents": {
+        "repository": "https://github.com/openai/openai-agents-python",
+        "sources": {"openai-agents": ""},
+    },
+    "langgraph": {
+        "repository": "https://github.com/langchain-ai/langgraph",
+        "sources": {"langgraph": "libs/langgraph", "langgraph-prebuilt": "libs/prebuilt"},
+    },
+}
+
+#: Seconds a point that runs a driver may take. The Hermes smoke is the longest: about six
+#: minutes from an empty directory.
+DRIVER_TIMEOUT_S = 1500
 
 #: Every sentence of the README that says wardex was tested, verified or measured against
 #: something outside this repository, and the kind of point that proves it on a schedule.
@@ -148,16 +252,14 @@ CLAIMS: tuple[dict, ...] = (
         "why": "checked by hand against a live receiver; no scheduled run starts one",
     },
     {
-        "says": "Hermes Agent (through a Hermes plugin; measured on v0.23.3)",
-        "proof": None,
-        "why": "replayed on every pull request from payloads recorded on that release; no "
-        "scheduled run installs Hermes",
+        "says": "Hermes Agent (through a Hermes plugin; measured on v0.23.3 and v1.0.7)",
+        "proof": "hermes",
+        "why": "",
     },
     {
         "says": "Verified against `codex-cli` 0.160.0.",
-        "proof": None,
-        "why": "replayed on every pull request from output recorded on that release; no "
-        "scheduled run installs the CLI",
+        "proof": "cli",
+        "why": "",
     },
     {
         "says": "Prebuilt wheels cover Linux with glibc (x86_64, aarch64), macOS (x86_64, "

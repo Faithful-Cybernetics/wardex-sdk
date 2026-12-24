@@ -65,6 +65,7 @@ from test_openai_agents_adapter import (
     _chat_spans,
     _extra,
     _fc,
+    _framework_line,
     _fresh_framework_http_client,
     _init,
     _one,
@@ -565,34 +566,62 @@ def _weather_and_web_agent(name: str = "agent_a") -> Agent:
     )
 
 
+def _a_disabled_run_is_hidden_from_the_open_trace() -> bool:
+    """Whether a run with `RunConfig(tracing_disabled=True)` records nothing in a trace that is
+    already open around it.
+
+    Through openai-agents 0.23 such a run joins the open trace: the framework opens no trace of
+    its own there, so the run's agent and function-tool spans are recorded and only its model
+    calls are untraced. From 0.24 the framework hides the open trace from the whole run, and no
+    span of the run reaches a trace processor.
+    """
+    return _framework_line() >= (0, 24)
+
+
+@pytest.mark.parametrize("entry", ["run", "run_sync", "run_streamed"])
 def test_a_disabling_run_config_inside_an_open_trace_says_exactly_what_is_lost(
-    agents_env, scenario, wardex_log
+    agents_env, scenario, wardex_log, entry
 ):
-    """Inside a trace the host opened, the run's own `tracing_disabled` cannot stop its agent and
-    function-tool spans — the framework opens no trace of its own there — but the framework hands
-    its model a disabled tracing mode, so no model span ever reaches the adapter: no call id for
-    the tool, no response id, no hosted tool span. That is what the line says, and the tool's
-    missing call id is counted as this run's loss, never as a failed match."""
+    """Inside a trace the host opened, what the run's own `tracing_disabled` stops is the
+    release's choice (`_a_disabled_run_is_hidden_from_the_open_trace`), and the one line wardex
+    says is about what reached it, on either.
+
+    Where the run joins the open trace, its agent and function-tool spans are recorded, but the
+    framework hands its model a disabled tracing mode, so no model span ever reaches the adapter:
+    no call id for the tool, no response id, no hosted tool span. That is what the line says, and
+    the tool's missing call id is counted as this run's loss, never as a failed match. Where the
+    open trace is hidden from the run, the host's root and the run's two LLM calls are all there
+    is, and the line says the run left only its LLM calls."""
     scenario(_web_and_tool)
     _init()
     try:
         with trace("host"):
             cfg = RunConfig(tracing_disabled=True)
-            assert _drive("run", _weather_and_web_agent(), run_config=cfg) == "done"
+            assert _drive(entry, _weather_and_web_agent(), run_config=cfg) == "done"
         spans = _spans()
     finally:
         wardex.close()
+    assert counters.get(_P + "tool_call_id_unmatched") == 0
+    assert counters.get(_P + "active.hosted_tool") == 0
+    [line] = _warnings(wardex_log, "RunConfig(tracing_disabled=True)")
+    if _a_disabled_run_is_hidden_from_the_open_trace():
+        root = _one(spans, "invoke_workflow host")
+        assert _adapter_spans(spans) == [root]
+        assert [s.parent_span_id for s in _chat_spans(spans)] == [root.context.span_id] * 2
+        assert counters.get(_P + "tool_call_id_tracing_disabled") == 0
+        assert counters.get(_P + "tracing_disabled_run") == 1
+        assert counters.get(_P + "tracing_disabled_run_partial") == 0
+        assert "only its LLM calls" in line
+        assert "are recorded" not in line
+        return
     tool = _one(spans, "execute_tool get_weather")
     assert tool.tool.call_id is None
     assert counters.get(_P + "tool_call_id_tracing_disabled") == 1
-    assert counters.get(_P + "tool_call_id_unmatched") == 0
-    assert counters.get(_P + "active.hosted_tool") == 0
     assert "wardex.openai_agents.last_response_id" not in _extra(
         _one(spans, "invoke_agent agent_a")
     )
     assert counters.get(_P + "tracing_disabled_run") == 0
     assert counters.get(_P + "tracing_disabled_run_partial") == 1
-    [line] = _warnings(wardex_log, "RunConfig(tracing_disabled=True)")
     for loss in ("no call id", "no response id", "no hosted tool span", "computer, shell"):
         assert loss in line, loss
 
@@ -601,8 +630,10 @@ def test_a_disabled_nested_run_inside_a_traced_one_loses_only_its_own_joins(
     agents_env, scenario, wardex_log
 ):
     """A tool that runs a nested `Runner.run` with its own `RunConfig(tracing_disabled=True)`,
-    inside a traced outer run: the nested run's tool has no call id, counted as that run's
-    loss; the outer run's own tool keeps its id."""
+    inside a traced outer run. The outer run's own tool keeps its id on every release. Where the
+    nested run joins the outer trace, its tool has no call id, counted as that run's loss; where
+    the outer trace is hidden from it, its two LLM calls hang under the tool that ran it and
+    nothing else of it is recorded."""
     inner = _weather_and_web_agent("inner")
 
     @function_tool
@@ -626,11 +657,60 @@ def test_a_disabled_nested_run_inside_a_traced_one_loses_only_its_own_joins(
         spans = _spans()
     finally:
         wardex.close()
-    assert _one(spans, "execute_tool ask_inner").tool.call_id == "call_o"
+    ask = _one(spans, "execute_tool ask_inner")
+    assert ask.tool.call_id == "call_o"
+    assert counters.get(_P + "tool_call_id_unmatched") == 0
+    if _a_disabled_run_is_hidden_from_the_open_trace():
+        assert sorted(s.name for s in _adapter_spans(spans)) == [
+            "execute_tool ask_inner",
+            "invoke_agent outer",
+            "invoke_workflow Agent workflow",
+        ]
+        under_the_tool = [s for s in _chat_spans(spans) if s.parent_span_id == ask.context.span_id]
+        assert len(under_the_tool) == 2
+        assert counters.get(_P + "tool_call_id_tracing_disabled") == 0
+        assert counters.get(_P + "tracing_disabled_run") == 1
+        assert counters.get(_P + "tracing_disabled_run_partial") == 0
+        return
     assert _one(spans, "execute_tool get_weather").tool.call_id is None
     assert counters.get(_P + "tool_call_id_tracing_disabled") == 1
-    assert counters.get(_P + "tool_call_id_unmatched") == 0
+    assert counters.get(_P + "tracing_disabled_run") == 0
     assert counters.get(_P + "tracing_disabled_run_partial") == 1
+
+
+def test_a_traced_run_beside_a_disabled_one_is_not_read_as_the_disabled_runs_spans(
+    agents_env, scenario, wardex_log
+):
+    """Two runs gathered under one host trace, one of them with `tracing_disabled`. The traced
+    run's spans arrive in the very trace the disabled run was started under, and they are no
+    evidence about the disabled one: what that run lost is settled by its own call alone."""
+    scenario(lambda inp: _DONE)
+    quiet = Agent(name="quiet", instructions="q", model="gpt-4o-mini")
+    traced = Agent(name="traced", instructions="t", model="gpt-4o-mini")
+
+    async def go() -> None:
+        with trace("host"):
+            await asyncio.gather(
+                Runner.run(quiet, "hi", run_config=RunConfig(tracing_disabled=True)),
+                Runner.run(traced, "hi"),
+            )
+
+    _init()
+    try:
+        asyncio.run(go())
+        spans = _spans()
+    finally:
+        wardex.close()
+    agents = sorted(s.name for s in spans if s.name.startswith("invoke_agent"))
+    if _a_disabled_run_is_hidden_from_the_open_trace():
+        assert agents == ["invoke_agent traced"]
+        assert counters.get(_P + "tracing_disabled_run") == 1
+        assert counters.get(_P + "tracing_disabled_run_partial") == 0
+    else:
+        assert agents == ["invoke_agent quiet", "invoke_agent traced"]
+        assert counters.get(_P + "tracing_disabled_run") == 0
+        assert counters.get(_P + "tracing_disabled_run_partial") == 1
+    assert len(_warnings(wardex_log, "RunConfig(tracing_disabled=True)")) == 1
 
 
 def test_a_switch_cached_before_init_is_the_installs_notice_not_a_late_change(

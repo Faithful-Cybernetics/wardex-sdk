@@ -5,14 +5,88 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0b2] - 2026-12-20
+
+### Added
+
+- **The README shows what each adapter was run against, and when.** A table
+  under "Frameworks" lists the tested range of each adapter and what a pass
+  proves, with a cell per adapter that a daily run redraws: the newest tested
+  release and whether it passes, the newest release above the range, and the
+  date. The cell belongs to the wardex version the README describes, so the
+  page of a release on PyPI shows that release. Each cell links to the full
+  list of what was run, with versions, dates and failing tests by name.
+
+### Fixed
+
+- **`pydantic-ai-slim` 2.83 no longer reads as schema drift.** 2.83 writes
+  three new attributes on its spans: the run's capability and toolset
+  configuration, and the capabilities active for each model request. The
+  adapter counted each as `adapters.pydantic_ai.unknown_attribute`, the
+  counter that says pydantic-ai changed its spans. They are now known and not
+  copied: they describe how the agent is set up, not what the run did. What
+  was recorded did not change.
+- **On `openai-agents` 0.24 and later, a run that turns its own tracing off
+  inside an open trace is no longer described as partly recorded.** From 0.24
+  the framework hides the open trace from a run started with
+  `RunConfig(tracing_disabled=True)`, so only the run's LLM calls are
+  recorded. wardex still counted it under `tracing_disabled_run_partial` and
+  said in its `[wardex]` line that its agent and tool spans were recorded. It
+  now counts and says what reached it: `tracing_disabled_run` and "only its
+  LLM calls" where the run was hidden, the earlier count and line where the
+  run joined the open trace (0.22 and 0.23). There the line is now said when
+  the run's first span arrives, not when the run starts.
+
+- **The Rust core in the wheel is built with `serde_json` 1.0.157.** The
+  1.0.154 that 0.7.0b1 ships has three advisories (RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650, RUSTSEC-2026-0659). One of them says a JSON text nested
+  through one of `serde_json`'s private keys can use far more stack than its
+  depth limit allows, and wardex parses lines it captures (MCP messages, CLI
+  event streams) into that type. No such input was seen to reach wardex.
+  `serde`, `serde_core`, `serde_derive` and `pin-project-lite` move off
+  releases their authors withdrew.
+
 ### Changed
 
+- **The repository moved to `Faithful-Cybernetics/wardex-sdk`.** Links in the
+  README and the package's project URLs point there. The old address
+  redirects.
+- **Hermes Agent 1.0 is a release wardex was run against.** The Hermes
+  adapter is measured on Hermes Agent v1.0.7 beside v0.23.3, and the daily
+  run now runs both tags and the newest release. Hermes 1.0 states the
+  contract versions the adapter was measured on (`hermes.observer.v1`,
+  `hermes.middleware.v1`), and how the adapter records did not change: a turn
+  is one trace with the same spans on both releases. Three things in a trace
+  differ because Hermes 1.0 does them differently. Hermes v1.0.7 ends a turn
+  that failed, so a turn whose retries were spent, or one stopped after three
+  invalid tool calls, is `ERROR` at once with Hermes's exit reason, where on
+  v0.23.3 it is closed unset after the quiet wait. Ctrl-C on `hermes -z`
+  stops the turn in the gateway, so that turn is recorded as interrupted,
+  where v0.23.3 finished it. And Hermes asks each MCP server `server/discover`
+  before `initialize`, so a server that refuses it leaves one more span of its
+  own, in error, before any turn.
 - **The Pydantic AI adapter is tested on `pydantic-ai-slim` 2.54 and later,
   not on all of 2.x.** Its suite fails on 2.0 through 2.53: a run cancelled
   while its model call waits on a request hook records no `chat` span there.
   On those releases the adapter still installs and records, and now says once
   that the release is untested, as it does on any release outside the table;
   `wardex.diagnostics()` reports it `measured=False`.
+- **The OpenAI Agents adapter is tested on `openai-agents` 0.22 through 0.28,
+  not only on 0.22 and 0.23.** On 0.24 to 0.28 it no longer says the release
+  is untested, and `wardex.diagnostics()` reports it `measured=True`. The
+  framework builds a different tree on some of these releases, and wardex
+  records the one the installed release builds: from 0.24 a tool approved for
+  a resumed run is under the resumed agent, not under the run, and from 0.25
+  a streamed run whose input guardrail trips before the model's stream opens
+  makes no model call, so there is none to record.
+- **The LangGraph adapter is tested on `langgraph` 1.3.x as well as 1.2.x,
+  and on `langgraph-prebuilt` 1.2.x as well as 1.1.x.** On those releases
+  `init()` no longer says the release is untested, and
+  `wardex.diagnostics()` reports the adapter `measured=True`. The adapter
+  itself is unchanged. Its suite passes as it is on every release from 1.3.0
+  to 1.3.5, each with the `langgraph-prebuilt` line it requires (1.1.x up to
+  1.3.4, 1.2.x from 1.3.5 on). `langgraph` 1.3 needs Python 3.11 or later,
+  so on Python 3.10 the tested line is still 1.2.x.
 
 ## [0.7.0b1] - 2026-11-25
 

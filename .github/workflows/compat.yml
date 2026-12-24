@@ -17,10 +17,17 @@ on:
     # Off the hour: scheduled runs queue behind everyone who wrote `0 * * * *`,
     # and this repository's on-the-hour schedule has started 8 to 11 hours late.
     - cron: "23 19 * * *"
+    # The weekly run: the kinds that ask about what is not released yet (the head of a
+    # framework's default branch). `scripts/compat/kinds.py` says which cron is which.
+    - cron: "47 5 * * 1"
   workflow_dispatch:
     inputs:
       only:
         description: "Run one adapter only (its name in the table of tested versions)"
+        required: false
+        default: ""
+      cadence:
+        description: "Which run this is: daily (the default) or weekly"
         required: false
         default: ""
 
@@ -43,7 +50,7 @@ env:
 jobs:
   plan:
     name: plan
-    if: github.event_name != 'schedule' || github.repository == 'wardex-labs/wardex-sdk'
+    if: github.event_name != 'schedule' || github.repository == 'Faithful-Cybernetics/wardex-sdk'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -63,9 +70,16 @@ jobs:
         id: plan
         env:
           ONLY: ${{ inputs.only }}
+          CADENCE: ${{ inputs.cadence }}
+          # The cron line that started the run, when one did: it says which run this is.
+          COMPAT_SCHEDULE: ${{ github.event.schedule }}
+          # Read-only, and only to ask the GitHub API which releases a public
+          # repository has without being counted with everyone else on the runner's
+          # address. The job has no permission beyond reading this repository.
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/compat/plan.py --out plan/plan.json --state plan/state.json \
-            ${ONLY:+--only "$ONLY"}
+            ${ONLY:+--only "$ONLY"} ${CADENCE:+--cadence "$CADENCE"}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: compat-plan
@@ -74,7 +88,7 @@ jobs:
   # Built the way the release builds it, so a point tests what a user installs.
   wheel:
     name: build the wheel
-    if: github.event_name != 'schedule' || github.repository == 'wardex-labs/wardex-sdk'
+    if: github.event_name != 'schedule' || github.repository == 'Faithful-Cybernetics/wardex-sdk'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -198,10 +212,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COMPAT_ASSIGNEE: ${{ vars.COMPAT_ASSIGNEE }}
-          WRITE: ${{ github.ref == 'refs/heads/main' && github.repository == 'wardex-labs/wardex-sdk' && '1' || '' }}
+          WRITE: ${{ github.ref == 'refs/heads/main' && github.repository == 'Faithful-Cybernetics/wardex-sdk' && '1' || '' }}
         run: |
           mkdir -p results
           export COMPAT_SDK_VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' sdks/python/pyproject.toml | head -1)"
+          # What this run's branch points at now. A run started again at a commit that is
+          # no longer that one is behind: it adds what only it knows and takes nothing away.
+          export COMPAT_TIP="$(git ls-remote origin "$GITHUB_REF" 2>/dev/null | awk -v ref="$GITHUB_REF" '$2 == ref { print $1; exit }')"
           status=0
           python3 scripts/compat/report.py --plan plan/plan.json --results results \
             --state-dir "$RUNNER_TEMP/records" --preview "$RUNNER_TEMP/preview" \
@@ -222,7 +239,7 @@ jobs:
           if-no-files-found: ignore
       - name: commit the records
         # Only after a verdict: a report that crashed may have written half a state file.
-        if: github.ref == 'refs/heads/main' && github.repository == 'wardex-labs/wardex-sdk' && steps.report.outputs.judged == 'true'
+        if: github.ref == 'refs/heads/main' && github.repository == 'Faithful-Cybernetics/wardex-sdk' && steps.report.outputs.judged == 'true'
         working-directory: ${{ runner.temp }}/records
         run: |
           git add -A
@@ -242,7 +259,7 @@ jobs:
     name: say so if the run died
     needs: [plan, wheel, point, report]
     if: >-
-      always() && github.ref == 'refs/heads/main' && github.repository == 'wardex-labs/wardex-sdk'
+      always() && github.ref == 'refs/heads/main' && github.repository == 'Faithful-Cybernetics/wardex-sdk'
       && needs.plan.result != 'skipped' && needs.report.outputs.judged != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5

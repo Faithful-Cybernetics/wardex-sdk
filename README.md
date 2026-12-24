@@ -1,7 +1,7 @@
 # wardex-sdk
 
 [![PyPI](https://img.shields.io/pypi/v/wardex-sdk)](https://pypi.org/project/wardex-sdk/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/wardex-labs/wardex-sdk/blob/main/LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/LICENSE)
 
 Open-source observability SDK for AI agents. Install it, call `init()`, and
 your agent's model calls are recorded as OpenTelemetry traces, with no changes
@@ -9,7 +9,7 @@ to your agent code. On the OpenAI Agents SDK, LangGraph, Pydantic AI or the
 Claude Agent SDK, its agents, tool calls and handoffs are recorded as well.
 
 > **Beta.** Interfaces may change between 0.x releases; the rules are in
-> [VERSIONING.md](https://github.com/wardex-labs/wardex-sdk/blob/main/VERSIONING.md).
+> [VERSIONING.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/VERSIONING.md).
 > PII masking is on by default. Read what it does not catch, under
 > [Data safety](#data-safety), before you send sensitive data through it.
 
@@ -181,15 +181,15 @@ release.
 
 ## See a real trace
 
-The [openai-agents example](https://github.com/wardex-labs/wardex-sdk/blob/main/examples/README.md)
+The [openai-agents example](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/examples/README.md)
 runs two agents, a function tool and a handoff against a local Phoenix,
 started with one `docker run` as its walkthrough shows. The script makes six
 short `gpt-4o-mini` calls against your OpenAI key.
 
 ```bash
-git clone https://github.com/wardex-labs/wardex-sdk && cd wardex-sdk
+git clone https://github.com/Faithful-Cybernetics/wardex-sdk && cd wardex-sdk
 python3 -m venv .venv-quickstart && source .venv-quickstart/bin/activate
-pip install "wardex-sdk>=0.6.0b1" "openai-agents>=0.22,<0.24"
+pip install "wardex-sdk>=0.6.0b1" "openai-agents>=0.22,<0.29"
 export OPENAI_API_KEY=sk-...                             # the framework's own requirement
 export WARDEX_ENDPOINT=http://127.0.0.1:6006/v1/traces   # a local Phoenix
 python examples/openai_agents_quickstart.py
@@ -199,7 +199,7 @@ python examples/openai_agents_quickstart.py
      (readme = "README.md" in sdks/python/pyproject.toml), where a relative
      path renders as a broken link. The trade-off is that the image and the
      docs links 404 on branches and in PR views until they are on main. -->
-![Phoenix showing one openai-agents run: invoke_workflow travel_concierge → invoke_agent concierge (chat, execute_tool lookup_weather, chat, handoff concierge→booking_agent) and its sibling invoke_agent booking_agent (chat)](https://raw.githubusercontent.com/wardex-labs/wardex-sdk/main/examples/openai-agents-phoenix.png)
+![Phoenix showing one openai-agents run: invoke_workflow travel_concierge → invoke_agent concierge (chat, execute_tool lookup_weather, chat, handoff concierge→booking_agent) and its sibling invoke_agent booking_agent (chat)](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/main/examples/openai-agents-phoenix.png)
 
 No decorator, callback or processor was added to the agent code to get this
 tree.
@@ -208,13 +208,34 @@ tree.
 
 | Framework | What becomes a span |
 |---|---|
-| OpenAI Agents SDK (tested on `openai-agents` 0.22.x, 0.23.x) | each run, agent, function tool, handoff and guardrail; model calls read from the wire |
-| LangGraph (tested on `langgraph` 1.2.x) | each graph run, node and `ToolNode` tool call, including subgraphs and the functional API |
+| OpenAI Agents SDK (tested on `openai-agents` 0.22.x, 0.23.x, 0.24.x, 0.25.x, 0.26.x, 0.27.x, 0.28.x) | each run, agent, function tool, handoff and guardrail; model calls read from the wire |
+| LangGraph (tested on `langgraph` 1.2.x, 1.3.x) | each graph run, node and `ToolNode` tool call, including subgraphs and the functional API |
 | Pydantic AI (tested on `pydantic-ai-slim` 2.x from 2.54) | each agent run, model call and tool call, read from pydantic-ai's own OpenTelemetry spans; the model call's messages and token usage come from the wire |
 | Claude Agent SDK (tested on `claude-agent-sdk` 0.2.x) | agent turns and model calls, with tool calls correlated |
-| Hermes Agent (through a Hermes plugin; measured on v0.23.3) | each turn, each model call with every HTTP attempt under it, each tool call and each subagent turn; what wardex could not see is marked |
+| Hermes Agent (through a Hermes plugin; measured on v0.23.3 and v1.0.7) | each turn, each model call with every HTTP attempt under it, each tool call and each subagent turn; what wardex could not see is marked |
 | Codex CLI (`codex exec`, run as a subprocess) | each run, with its prompt, answer, tool calls and the turn's token usage; with `CodexExecConfig(otel_bridge=True)`, one span per model call with its model and timing |
 | Any other framework, or your own loop | model calls with model, messages and token usage; decorators add the structure |
+
+### What was run, and when
+
+A daily run installs each framework release into a clean environment and runs
+the adapter's tests on it: the oldest and the newest release of each range,
+and the releases published since. The last column below is drawn by that run
+for the wardex release this README describes. It is an image on the records
+branch, so it changes without a commit here, and it links to the full list of
+what was run, with versions, dates and failing tests by name.
+
+<!-- compat-table: written by `python3 scripts/compat/claim.py sync`; do not edit by hand -->
+| Framework | Tested on | What a pass proves | Today, on wardex 0.7.0b2 |
+|---|---|---|---|
+| OpenAI Agents SDK | `openai-agents` 0.22.x, 0.23.x, 0.24.x, 0.25.x, 0.26.x, 0.27.x, 0.28.x | the framework itself runs | [![OpenAI Agents SDK on wardex 0.7.0b2, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b2/openai_agents.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b2/README.md#openai-agents) |
+| LangGraph | `langgraph` 1.2.x, 1.3.x; `langgraph-prebuilt` 1.1.x, 1.2.x | the framework itself runs | [![LangGraph on wardex 0.7.0b2, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b2/langgraph.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b2/README.md#langgraph) |
+| Claude Agent SDK | `claude-agent-sdk` 0.2.x | its Python package runs, on recorded output of the CLI it drives | [![Claude Agent SDK on wardex 0.7.0b2, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b2/anthropic_agent_sdk.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b2/README.md#claude-agent-sdk) |
+| Pydantic AI | `pydantic-ai-slim` 2.x from 2.54 | the framework itself runs | [![Pydantic AI on wardex 0.7.0b2, as the daily run last found it](https://raw.githubusercontent.com/Faithful-Cybernetics/wardex-sdk/compat-results/site/0.7.0b2/pydantic_ai.svg)](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/0.7.0b2/README.md#pydantic-ai) |
+<!-- /compat-table -->
+
+[Everything the run found for the default branch](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/compat-results/site/main/README.md),
+and [how to reproduce any row](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md#the-daily-compatibility-run).
 
 An adapter installs when your application imports its framework, before or
 after `init()`, and shows as `waiting_for_import` until then. `init()`
@@ -235,6 +256,14 @@ for adapter in wardex.diagnostics().adapters:
     print(adapter.name, adapter.state.value, adapter.version, adapter.measured)
 ```
 
+Inside a tested range the tree is the one the installed release builds, and
+releases differ. On `openai-agents` 0.24 and later, a run started with
+`RunConfig(tracing_disabled=True)` inside an open trace leaves only its LLM
+calls, where 0.22 and 0.23 also record its agents and function tools, and a
+tool approved for a resumed run is under the resumed agent, where it was
+under the run. On 0.25 and later, a streamed run whose input guardrail trips
+before the model's stream opens makes no model call, so wardex records none.
+
 wardex never raises into your application, so what it misses (spans a full
 buffer evicted, an adapter that did not install or runs on an untested
 release, an error inside wardex itself, exports held for a retry because the
@@ -253,7 +282,7 @@ Outside pytest, call `wardex.testing.assert_no_capture_gaps()` at the end of a
 run; `wardex.diagnostics().losses` reads the same counts at any time. Both
 fail when `init()` installed nothing. `python -m wardex_sdk explain NAME`
 says what a loss reason or a `wardex.limitations` marker means, and
-[LIMITATIONS.md](https://github.com/wardex-labs/wardex-sdk/blob/main/LIMITATIONS.md)
+[LIMITATIONS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/LIMITATIONS.md)
 lists them all. For a bug report, paste `wardex.diagnostics().report()`.
 
 The Codex adapter only reads what your process already exchanges with
@@ -317,9 +346,13 @@ Each Hermes turn is one trace:
   trace of its own, linked to the turn that started it.
 
 A turn's status is what Hermes said: `OK` when Hermes reported the turn
-complete, `ERROR` when it reported the turn failed. Hermes reports no end for
-a failed turn, nor for one it stops early (a refusal, an answer cut at the
-output limit, three invalid tool calls in a row), and a failed model call
+complete, `ERROR` when it reported the turn failed. Hermes v0.23.3 reports no
+end for a failed turn, nor for one it stops early (a refusal, an answer cut at
+the output limit, three invalid tool calls in a row). Hermes v1.0.7 does
+report one: a turn whose retries were spent and a turn stopped after three
+invalid tool calls both end as failed, so each is `ERROR` with
+`session_aborted`, and `wardex.hermes_agent.exit_reason` keeps Hermes's reason
+(`server_error`, `truncated`). On either release a failed model call
 does not end a turn, because Hermes retries it and may still answer. A turn
 Hermes never ended is closed unset
 with `session_aborted`, and `wardex.hermes_agent.close_cause` says why:
@@ -657,15 +690,15 @@ adapter for plain LangChain LCEL chains, and SDKs for Node/TypeScript and Java.
 
 `wardex_sdk.__version__` reports the installed version. Version semantics and
 the deprecation policy are in
-[VERSIONING.md](https://github.com/wardex-labs/wardex-sdk/blob/main/VERSIONING.md);
+[VERSIONING.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/VERSIONING.md);
 release notes are in
-[CHANGELOG.md](https://github.com/wardex-labs/wardex-sdk/blob/main/CHANGELOG.md).
+[CHANGELOG.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/CHANGELOG.md).
 To build from source or contribute, see
-[CONTRIBUTING.md](https://github.com/wardex-labs/wardex-sdk/blob/main/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/CONTRIBUTING.md).
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/wardex-labs/wardex-sdk/blob/main/LICENSE)
-and [NOTICE](https://github.com/wardex-labs/wardex-sdk/blob/main/NOTICE).
+Apache-2.0. See [LICENSE](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/LICENSE)
+and [NOTICE](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/NOTICE).
 
 "Wardex" is a trademark of Wardex Labs.

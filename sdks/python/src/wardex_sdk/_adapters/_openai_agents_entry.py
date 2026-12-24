@@ -51,6 +51,15 @@ reaches the adapter — and it is decided per run: by the switch as it stands at
 the call, which a host may flip after install, and by the call's own
 `RunConfig(tracing_disabled=True)`. So it is read here, from the same state the
 framework reads, before the framework opens anything.
+
+One case is not decided by that state: the call's own
+`RunConfig(tracing_disabled=True)` under a trace that is already open. Whether
+the framework keeps such a run in the open trace or hides the trace from it is
+its release's choice (it kept it through 0.23 and hides it from 0.24), and
+nothing the entry can read says which. So the entry only remembers the open
+trace on the call, and what is counted and said is what then happens
+(`settle_tracing_off`): a span of the call arriving in that trace, or the call
+ending without one.
 """
 
 from __future__ import annotations
@@ -110,7 +119,7 @@ class RunCall:
     — says nothing about this call.
     """
 
-    __slots__ = ("root", "root_closed_ok", "models_untraced", "content_withheld")
+    __slots__ = ("root", "root_closed_ok", "models_untraced", "unsettled", "content_withheld")
 
     def __init__(self, root: dict[str, Any] | None) -> None:
         self.root = root
@@ -119,6 +128,9 @@ class RunCall:
         #: traces none of its model calls, so no tool call id can be recovered
         #: (`note_tracing_off`).
         self.models_untraced = False
+        #: That live trace, for as long as it is not known what the framework records of the call
+        #: under it; None for every other call, and once it is known (`settle_tracing_off`).
+        self.unsettled: Any = None
         #: The call's `trace_include_sensitive_data` is off: the framework strips every model
         #: response and tool payload of this run from its spans (`include_data`).
         self.content_withheld = False
@@ -248,6 +260,16 @@ def call_conversation(ctx: AdapterContext, run: dict[str, Any]) -> ConversationC
 
 # -- a run whose tracing is off ------------------------------------------------
 
+#: The install's one INFO line when the framework's tracing is off as wardex attaches.
+_TRACING_DISABLED_NOTICE = (
+    "openai-agents tracing is disabled, so wardex will show only the LLM calls "
+    "its interceptor captures: no agent, handoff, tool or guardrail spans. To "
+    "get them without sending anything to OpenAI, put these two lines BEFORE "
+    "wardex.init(): agents.set_tracing_disabled(False); "
+    "agents.set_trace_processors([]). Calling set_trace_processors after "
+    "wardex.init() removes wardex's processor as well."
+)
+
 #: Why a run's spans will not reach the adapter, as the line that says so.
 _OFF_LINES: dict[str, str] = {
     "switch": (
@@ -275,22 +297,23 @@ _OFF_LINES: dict[str, str] = {
 }
 
 
-def note_tracing_off(
-    ctx: AdapterContext, tracing: Any, run_config: Any, *, said: bool
-) -> str | None:
-    """At an entry-point call: count, and say once, a run the framework will record nothing of —
-    or, inside a live trace, nothing of its model calls. Answers the reason, or None.
+def note_tracing_off(ctx: AdapterContext, tracing: Any, run_config: Any, *, said: bool) -> Any:
+    """At an entry-point call: count, and say once, a run the framework will record nothing of.
+    Answers None, or the live trace under which that is still to be seen.
 
     The framework's own order, read before it acts. The switch (`switch_off`) comes first: the
     framework checks it as it creates every trace and every span, so with it off nothing of the
     run is recorded, whatever trace is current. `said` is the install's notice: a switch that was
     off then is counted without a second line. Then a trace already current is the run's: a
     disabled one (`trace_id == "no-op"`, the framework's own test) records nothing — said here
-    unless this call runs inside another entry-point call, whose own entry already said why —
-    while a live one records the run's agents and function tools, but under
-    `RunConfig(tracing_disabled=True)` none of its model calls (the framework hands the model a
-    disabled tracing mode) and none of the tool calls it wraps in `with_tool_function_span`. With
-    no trace current the run opens its own, which the run's config can disable.
+    unless this call runs inside another entry-point call, which says why itself. With no trace
+    current the run opens its own, which the run's config can disable.
+
+    A live trace current and `RunConfig(tracing_disabled=True)` is the one case left open here.
+    On every release the framework hands the run's model a disabled tracing mode, so none of its
+    model calls is traced. What else is lost is the release's choice and is not read off anything
+    at the entry, so nothing is counted or said yet: the trace is answered, the call remembers
+    it (`RunCall.unsettled`), and `settle_tracing_off` speaks once it is seen which happened.
     """
     off = _config_flag(run_config, "tracing_disabled")
     switch = switch_off(tracing.get_trace_provider())
@@ -302,24 +325,44 @@ def note_tracing_off(
             ledger_record(DropReason.FRAMEWORK_TRACING_DISABLED, where="adapters.openai_agents")
         else:
             _off(ctx, "switch", "tracing_disabled_run")
-        return "switch"
+        return None
     current = tracing.get_current_trace()
     if current is None:
-        if not off:
-            return None
-        _off(ctx, "run_config", "tracing_disabled_run")
-        return "run_config"
+        if off:
+            _off(ctx, "run_config", "tracing_disabled_run")
+        return None
     if getattr(current, "trace_id", None) == "no-op":
         if RUN_CALL.get() is not None:
             ctx.count("tracing_disabled_run")
             ledger_record(DropReason.FRAMEWORK_TRACING_DISABLED, where="adapters.openai_agents")
         else:
             _off(ctx, "trace_disabled", "tracing_disabled_run")
-        return "trace_disabled"
-    if not off:
         return None
-    _off(ctx, "partial", "tracing_disabled_run_partial")
-    return "partial"
+    return current if off else None
+
+
+def span_arrived(ctx: AdapterContext, trace: Any) -> None:
+    """A span of the current call arrived in `trace`. For a call left unsettled under that very
+    trace it is the evidence that the framework kept the run in it."""
+    call = RUN_CALL.get()
+    if call is not None and call.unsettled is trace:
+        settle_tracing_off(ctx, call, recorded=True)
+
+
+def settle_tracing_off(ctx: AdapterContext, call: RunCall, *, recorded: bool) -> None:
+    """Count, and say once, what a call left unsettled at its entry lost, now that it is seen.
+
+    `recorded` is the evidence. True: a span of the call arrived in the trace that was open
+    around it, so the framework kept the run in that trace — its agents and function tools are
+    recorded, and only what the model's tracing would have carried is missing. False: the call
+    ended and no span of it ever arrived there, so the framework hid the open trace from the
+    whole run, which reads exactly like a run that disabled a trace of its own.
+    """
+    call.unsettled = None
+    if recorded:
+        _off(ctx, "partial", "tracing_disabled_run_partial")
+    else:
+        _off(ctx, "run_config", "tracing_disabled_run")
 
 
 def switch_off(provider: Any) -> bool | None:
@@ -387,7 +430,7 @@ def install_entry_hook(
     ctx: AdapterContext,
     live: Callable[[], bool],
     host_root: Callable[[], dict[str, Any] | None],
-    tracing_off: Callable[[Any], str | None],
+    tracing_off: Callable[[Any], Any],
 ) -> None:
     """Group 3 of the adapter's probe, declined on its own without touching
     the processor.
@@ -490,7 +533,7 @@ class _Reader:
         state_cls: type | None,
         at: tuple[int | None, ...],
         streamed: bool,
-        tracing_off: Callable[[Any], str | None],
+        tracing_off: Callable[[Any], Any],
     ) -> None:
         self.ctx = ctx
         self.live = live
@@ -530,9 +573,9 @@ class _Reader:
         if not self.live():
             return [call], None
         config = _argument(args, kwargs, "run_config", self.config_at)
-        reason = None
+        under = None
         with self.ctx.guard("run_tracing_state"):
-            reason = self.tracing_off(config)
+            under = self.tracing_off(config)
         request = None
         with self.ctx.guard("run_entry"):
             request = self.request(args, kwargs)
@@ -540,7 +583,7 @@ class _Reader:
         with self.ctx.guard("run_entry_root"):
             root = self.host_root()
         record = RunCall(root)
-        record.models_untraced = reason == "partial"
+        record.models_untraced, record.unsettled = under is not None, under
         with self.ctx.guard("run_content_state"):
             record.content_withheld = not include_data(config)
         return [call], (RUN_REQUEST.set(request), RUN_CALL.set(record), record)
@@ -548,8 +591,8 @@ class _Reader:
     def leave(
         self, entered: tuple[Any, ...] | None, raised: BaseException | None, result: Any = None
     ) -> None:
-        """Reset the call's variables, then settle the call's outcome: the
-        exception that left it, or for `run_streamed` the end of its run."""
+        """Reset the call's variables, then settle the call's outcome and what it lost to its
+        own disabled tracing: at once, or for `run_streamed` at the end of its run."""
         if entered is None:
             return
         request_token, call_token, record = entered
@@ -559,11 +602,13 @@ class _Reader:
             RUN_REQUEST.reset(request_token)
         with self.ctx.guard("run_exit"):
             RUN_CALL.reset(call_token)
-        if raised is not None:
-            self.settle(record, raised)
-        elif self.streamed:
+        if raised is None and self.streamed:
             with self.ctx.guard("run_outcome"):
                 self.watch(record, result)
+            return
+        if raised is not None:
+            self.settle(record, raised)
+        self.run_over(record)
 
     def watch(self, record: RunCall, result: Any) -> None:
         """Settle a streamed call when the framework's run-loop task ends.
@@ -572,7 +617,9 @@ class _Reader:
         is drained. The callback holds the call's record and never the result,
         which keeps caller-visible run data. `Task.exception()` counts as
         retrieving the exception, so it is read only while the outcome could
-        still change what ships, and a cancelled run is never asked.
+        still change what ships, and a cancelled run is never asked. A result
+        with no such task leaves an unsettled call unsettled: wardex cannot see
+        that run end, and says nothing about it.
         """
         task = getattr(result, "run_loop_task", None)
         if not isinstance(task, asyncio.Future):
@@ -586,8 +633,16 @@ class _Reader:
             with self.ctx.guard("run_outcome"):
                 if not task.cancelled() and record.undecided():
                     self.settle(record, task.exception())
+            self.run_over(record)
 
         task.add_done_callback(ended)
+
+    def run_over(self, record: RunCall) -> None:
+        """The run of `record` is over: a call still unsettled recorded nothing in the trace
+        that was open around it."""
+        if record.unsettled is not None:
+            with self.ctx.guard("run_tracing_state"):
+                settle_tracing_off(self.ctx, record, recorded=False)
 
     def settle(self, record: RunCall, raised: BaseException | None) -> None:
         """What an `Exception` leaving the call changes; anything else is no failure.

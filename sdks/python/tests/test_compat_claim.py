@@ -46,7 +46,15 @@ def _texts(root: Path) -> dict[str, str]:
 
 
 def _a_row_with_two_lines(root: Path) -> dict:
-    return next(row for row in claim.table(root).values() if len(row["minors"]) > 1)
+    """A row of two tested lines that the README also installs by a pin, so one row
+    exercises the version phrase and the install line together. Not every row with two
+    lines has an install line in the README."""
+    readme = (root / claim.README).read_text(encoding="utf-8")
+    return next(
+        row
+        for row in claim.table(root).values()
+        if len(row["minors"]) > 1 and claim._pin(row["distribution"]).search(readme)
+    )
 
 
 def _line_after(row: dict) -> str:
@@ -227,9 +235,10 @@ def test_a_line_that_would_leave_a_hole_or_reach_under_a_stated_start_is_refused
     """One pin cannot leave a release line out of its middle, so the install line would
     admit releases the table does not claim. And a range that starts inside its lowest
     line starts there because what lies below does not pass."""
+    skipped = _line_after(_row(tree, "openai-agents"))
     with pytest.raises(SystemExit) as hole:
-        claim.main(["widen", "openai-agents", "0.25"], root=tree)
-    assert "leaves 0.24.x between the tested lines" in str(hole.value)
+        claim.main(["widen", "openai-agents", _line_after({"minors": (skipped,)})], root=tree)
+    assert f"leaves {skipped}.x between the tested lines" in str(hole.value)
     with pytest.raises(SystemExit) as under:
         claim.main(["widen", "pydantic-ai-slim", "1"], root=tree)
     assert "is tested from 2.54 on; 1.x lies below that" in str(under.value)
@@ -258,7 +267,7 @@ def test_an_install_line_with_extras_is_held_to_the_table_like_any_other(tree):
 def test_releases_listed_as_bad_are_kept_in_order_and_once(tree):
     row = _a_row_with_two_lines(tree)
     dist = row["distribution"]
-    low, high = sorted(row["minors"], key=claim._vkey)
+    low, *_, high = sorted(row["minors"], key=claim._vkey)
     for version in (f"{high}.1", f"{low}.9", f"{low}.10"):
         assert claim.main(["bad", dist, version], root=tree) == 0
     assert _row(tree, dist)["known_bad"] == (f"{low}.9", f"{low}.10", f"{high}.1")
@@ -267,19 +276,20 @@ def test_releases_listed_as_bad_are_kept_in_order_and_once(tree):
 
 
 def test_taking_a_line_out_of_the_middle_is_refused_like_adding_one_past_a_gap(tree):
-    assert claim.main(["widen", "openai-agents", "0.24"], root=tree) == 0
+    added = _line_after(_row(tree, "openai-agents"))
+    assert claim.main(["widen", "openai-agents", added], root=tree) == 0
     before = _texts(tree)
     with pytest.raises(SystemExit) as hole:
         claim.main(["narrow", "openai-agents", "--drop", "0.23"], root=tree)
     assert "leaves 0.23.x between the tested lines" in str(hole.value) and _texts(tree) == before
-    assert claim.main(["narrow", "openai-agents", "--drop", "0.24"], root=tree) == 0
+    assert claim.main(["narrow", "openai-agents", "--drop", added], root=tree) == 0
     assert claim.main(["narrow", "openai-agents", "--drop", "0.22"], root=tree) == 0
 
 
 def test_a_table_someone_left_a_hole_in_is_drift(tree):
     path = tree / claim.MEASURED
     text = path.read_text(encoding="utf-8")
-    holed = text.replace('("0.22", "0.23")', '("0.22", "0.24")')
+    holed = text.replace('("0.22", "0.23", "0.24"', '("0.22", "0.24"')
     assert holed != text
     path.write_text(holed, encoding="utf-8")
     assert any("skips 0.23.x between its tested lines" in line for line in claim.drift(tree))
@@ -357,6 +367,15 @@ def test_a_file_keeps_the_line_endings_it_came_with(tree):
     for name in (claim.MEASURED, claim.PYPROJECT, claim.README):
         data = (tree / name).read_bytes()
         assert data.count(b"\r\n") == data.count(b"\n") > 0, name
+    package = (tree / claim.PYPROJECT).read_bytes()
+    bumped = re.sub(rb'(?m)^(version\s*=\s*)"[^"]*"', rb'\g<1>"9.9.9"', package, count=1)
+    assert bumped != package
+    (tree / claim.PYPROJECT).write_bytes(bumped)
+    assert claim.main(["sync"], root=tree) == 0
+    data = (tree / claim.README).read_bytes()
+    assert b"/site/9.9.9/" in data and data.count(b"\r\n") == data.count(b"\n")
+
+    assert "9.1" not in path.read_text(encoding="utf-8")
 
 
 def test_a_range_wrapped_inside_a_quoted_paragraph_is_read_as_one_range(tree):
@@ -370,3 +389,65 @@ def test_a_range_wrapped_inside_a_quoted_paragraph_is_read_as_one_range(tree):
     path.write_text(path.read_text("utf-8").replace(quoted, wrong), "utf-8")
     (found,) = claim.drift(tree)
     assert f"says `{dist}` 9.1.x, " in found and "> " not in found
+
+
+# --- the README's table of what was run ------------------------------------------
+
+
+def _block(root: Path) -> str:
+    text = (root / claim.README).read_text(encoding="utf-8")
+    return text[text.index(claim.BLOCK_OPEN) : text.index(claim.BLOCK_CLOSE)]
+
+
+def test_the_readmes_table_of_what_was_run_has_a_row_for_every_adapter_the_run_tests():
+    """Written from the table of tested versions, the manifest and this tree's version;
+    the first test in this file fails when it is edited by hand."""
+    rows = [line for line in _block(_REPO).splitlines() if line.startswith("| ")][1:]
+    assert [row.split(" | ")[0].removeprefix("| ") for row in rows] == [
+        spec["title"] for spec in manifest.ADAPTERS.values()
+    ]
+    version = re.search(r'^version\s*=\s*"([^"]+)"', (_REPO / claim.PYPROJECT).read_text(), re.M)[1]
+    for (name, spec), row in zip(manifest.ADAPTERS.items(), rows, strict=True):
+        for entry in plan.read_measured()[name]:
+            assert f"`{entry['distribution']}` {plan.spelled(entry)}" in row
+        assert f"/compat-results/site/{version}/{name}.svg" in row
+        assert f"/blob/compat-results/site/{version}/README.md#{spec['label']})" in row
+        assert row.count("|") == 5, "one image, one link, nothing that splits the row"
+
+
+def test_a_version_bump_moves_the_tables_images_to_the_new_release(tree, capsys):
+    """A README shows its own release. The release script runs `sync` after the bump, and
+    a bump without it fails the check."""
+    path = tree / claim.PYPROJECT
+    text = path.read_text(encoding="utf-8")
+    bumped = re.sub(r'(?m)^version\s*=\s*".*"', 'version         = "9.9.9"', text)
+    assert bumped != text
+    path.write_text(bumped, encoding="utf-8")
+    assert claim.main(["check"], root=tree) == 1
+    assert "compat-table markers" in capsys.readouterr().out
+    assert claim.main(["sync"], root=tree) == 0 and claim.drift(tree) == []
+    block = _block(tree)
+    assert "Today, on wardex 9.9.9" in block and block.count("/site/9.9.9/") == 2 * len(
+        manifest.ADAPTERS
+    )
+    release = (_REPO / "scripts/release.py").read_text(encoding="utf-8")
+    assert '"scripts/compat/claim.py", "sync"' in release and "str(README)" in release
+
+
+def test_widening_a_range_rewrites_the_tables_row_too(tree):
+    row = _a_row_with_two_lines(tree)
+    line = _line_after(row)
+    assert claim.main(["widen", row["distribution"], line], root=tree) == 0
+    assert f"`{row['distribution']}` {plan.spelled(_row(tree, row['distribution']))}" in _block(
+        tree
+    )
+    assert claim.drift(tree) == []
+
+
+def test_a_readme_without_the_markers_is_left_without_a_table(tree):
+    path = tree / claim.README
+    text = path.read_text(encoding="utf-8")
+    start, end = text.index(claim.BLOCK_OPEN), text.index(claim.BLOCK_CLOSE)
+    path.write_text(text[:start] + text[end + len(claim.BLOCK_CLOSE) :], encoding="utf-8")
+    assert claim.main(["sync"], root=tree) == 0
+    assert claim.BLOCK_OPEN not in path.read_text(encoding="utf-8") and claim.drift(tree) == []

@@ -176,14 +176,40 @@ def _tools_listed_inside_the_agent() -> bool:
     has a different parent from 0.23 on: an MCP listing is the agent's child rather than the
     run's, and a tool gate that raises fails inside the receiving agent rather than between two
     agents. The tests that depend on where the listing happens read this and assert the tree the
-    installed release actually produces; CI runs them on both tested minors.
+    installed release actually produces; the compatibility run runs them on every tested line.
     """
+    return _framework_line() >= (0, 23)
+
+
+def _approved_tool_runs_inside_the_agent() -> bool:
+    """Whether a run resumed after a tool approval opens its agent's span before it runs the tool.
+
+    Through openai-agents 0.23 the resumed half runs the approved tool first, on a subtask of the
+    run task, and opens the agent's span for the turn that follows: the tool is the run's child.
+    From 0.24 the resumed half opens the agent's span first, so the tool is that agent's child.
+    """
+    return _framework_line() >= (0, 24)
+
+
+def _tripwire_skips_the_model_stream() -> bool:
+    """Whether a streamed run checks for a tripped input guardrail before it opens the model's
+    stream.
+
+    Through openai-agents 0.24 the streamed loop sends the model request beside the input
+    guardrails, so a guardrail that trips at once still leaves one model call. From 0.25 the loop
+    looks for a tripwire as it is about to open the stream and makes no call when one is there.
+    """
+    return _framework_line() >= (0, 25)
+
+
+def _framework_line() -> tuple[int, int]:
+    """The installed openai-agents release line, as `(major, minor)`."""
     import importlib.metadata
     import re
 
     found = re.match(r"(\d+)\.(\d+)", importlib.metadata.version("openai-agents"))
     assert found is not None, "openai-agents reports no major.minor version"
-    return (int(found[1]), int(found[2])) >= (0, 23)
+    return int(found[1]), int(found[2])
 
 
 def _one(spans: list[Any], name: str) -> Any:
@@ -2538,9 +2564,10 @@ def test_an_output_guardrail_tripwire_fails_the_agent_and_the_run(agents_env, sc
 
 
 def test_a_streamed_input_guardrail_tripwire_reaches_the_consumer(agents_env, scenario):
-    """The streamed loop runs input guardrails in parallel with the model
-    call, so the LLM call DID happen; the exception is raised from the
-    stream the host is draining."""
+    """The streamed loop runs input guardrails beside the turn, and the exception is raised from
+    the stream the host is draining. Whether the LLM call happened is the release's own choice
+    (`_tripwire_skips_the_model_stream`); either way wardex records as many model calls as the
+    provider received."""
     from agents.exceptions import InputGuardrailTripwireTriggered
 
     base, posts = agents_env
@@ -2558,7 +2585,8 @@ def test_a_streamed_input_guardrail_tripwire_reaches_the_consumer(agents_env, sc
         spans = _spans()
     finally:
         wardex.close()
-    _assert_tripwire(spans, name="block_input", posts=len(posts), made=1)
+    made = 0 if _tripwire_skips_the_model_stream() else 1
+    _assert_tripwire(spans, name="block_input", posts=len(posts), made=made)
 
 
 def test_a_guardrail_cancelled_by_a_siblings_tripwire_is_not_rendered(agents_env, scenario):
@@ -2857,8 +2885,7 @@ def test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root(
         == _extra(roots[1])["wardex.openai_agents.trace_id"]
     )
     root_id = resumed[0].context.span_id
-    # The resumed half: the approved tool runs FIRST (on a subtask of the run
-    # task, under the root), then the agent's next turn. The first half's own
+    # The resumed half: the approved tool and the agent's next turn. The first half's own
     # `execute_tool` is the approval request and hangs under ITS agent.
     resumed_agent = [
         s for s in spans if s.name == "invoke_agent agent_a" and s.parent_span_id == root_id
@@ -2866,7 +2893,10 @@ def test_a_run_resumed_after_a_tool_approval_ships_under_its_own_root(
     assert len(resumed_agent) == 1
     tools = [s for s in spans if s.name == "execute_tool get_weather"]
     assert len(tools) == 2
-    assert [t.parent_span_id == root_id for t in tools].count(True) == 1
+    approved_under = (
+        resumed_agent[0].context.span_id if _approved_tool_runs_inside_the_agent() else root_id
+    )
+    assert [t.parent_span_id == approved_under for t in tools].count(True) == 1
     assert (resumed[0].status, resumed[0].error_type) == (StatusCode.OK, None)
     assert Limitation.ADAPTER_UNINSTALLED not in _edge(resumed[0])[2]
     said = [m for m in wardex_log.lines(logging.WARNING) if "resumed" in m]

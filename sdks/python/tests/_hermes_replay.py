@@ -50,7 +50,8 @@ FIXTURES = Path(__file__).parent / "fixtures" / "hermes"
 FORMAT_VERSION = 1
 SCENARIOS = (
     "single_turn one_tool one_tool-cli parallel_tools inline_seq mixed_batch mcp_seq parallel_mcp "
-    "retry two_subagents two_subagents_joined auxiliary_title interrupted failed_turn"
+    "retry two_subagents two_subagents_joined auxiliary_title interrupted failed_turn "
+    "failed_turn_no_end"
 ).split()
 
 

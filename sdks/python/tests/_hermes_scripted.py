@@ -234,8 +234,9 @@ class FakeHermes:
         non-streamed fallback); Hermes then turns streaming off for the route
         (`chat_completion_helpers.py::_maybe_disable_streaming`), so each later frame sends the
         last attempt alone, as a real Hermes did at defaults (19 requests in 18 frames). When
-        every round fails, Hermes returns a failed result and fires NO `on_session_end`
-        (`agent/turn_recovery.py`)."""
+        every round fails, Hermes v0.23.3 returns a failed result and fires NO `on_session_end`
+        (`agent/turn_recovery.py`), which is what this script plays. Hermes v1.0.7 fires one
+        with `failed` set (fixture `failed_turn`)."""
         call = None
         for cycle in range(cycles + 1):
             if cycle and between is not None:

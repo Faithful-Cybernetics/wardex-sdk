@@ -1,10 +1,11 @@
 """Hermes's plugin contract as this adapter reads it: names, threads, schema versions, fields.
 
 Owns: `CONTRACT`, the one table registration is driven from (nothing is registered that is not a
-row of it); `NOT_REGISTERED`, every other Hermes hook and middleware kind with the reason it is
-left alone; `KNOWN_SCHEMAS`; `USAGE_KEYS`; the frozen event records parsed from payloads and the
-one generic `parse`. This is the only module that spells a Hermes hook name, middleware kind or
-payload field, so a Hermes change lands here and nowhere else.
+row of it); `KNOWN_SCHEMAS`; `USAGE_KEYS`; the frozen event records parsed from payloads and the
+one generic `parse`. Every other Hermes hook and middleware kind, with the reason it is left
+alone, is `NOT_REGISTERED` in `_hermes_agent_declined.py`. These two are the only modules that
+spell a Hermes hook name or middleware kind, and this is the only one that spells a payload
+field, so a Hermes change lands here and nowhere else.
 
 Knows no wardex verb and no turn state beyond the `Trigger` each event maps to.
 
@@ -40,7 +41,6 @@ __all__ = [
     "HOST_PROCESS_ENV",
     "KNOWN_SCHEMAS",
     "MISSING",
-    "NOT_REGISTERED",
     "PRE_LLM_BLOCK_EXIT_REASON",
     "TOOL_CALL_BRIDGE",
     "USAGE_KEYS",
@@ -68,8 +68,9 @@ __all__ = [
     "parse",
 ]
 
-#: The schema versions this release was measured on (Hermes v0.23.3), by the payload field that
-#: states each. Any other value is drift: one line, `measured=False`, and recording continues.
+#: The schema versions this release was measured on (Hermes v0.23.3 and v1.0.7 state the same
+#: two), by the payload field that states each. Any other value is drift: one line,
+#: `measured=False`, and recording continues.
 KNOWN_SCHEMAS: Mapping[str, str] = {
     "telemetry_schema_version": "hermes.observer.v1",
     "middleware_schema_version": "hermes.middleware.v1",
@@ -704,58 +705,6 @@ CONTRACT: tuple[ContractRow, ...] = (
     ContractRow(_H, "on_session_end", CallbackThread.HOOK_THREAD, _T, TurnEnd),
     ContractRow(_H, "on_session_finalize", CallbackThread.CALLER, None, Finalize),
 )
-
-_KANBAN = "kanban workers are not measured, and the payload carries profile_name"
-_STORE = "session store lifecycle, not a turn"
-_IN_TOOL = "approval prompts run inside a tool frame and are outside the scope map"
-
-#: Every other hook name and middleware kind Hermes declares at the measured version, with the
-#: reason wardex leaves it alone. CONTRACT names plus these keys equal Hermes's full list.
-NOT_REGISTERED: Mapping[str, str] = {
-    "llm_request": "request middleware may rewrite the request and costs Hermes a deep copy of "
-    "it; llm_execution carries the same ids on the same loop thread",
-    "tool_request": "request middleware may rewrite tool arguments; tool_execution carries the "
-    "same ids",
-    "pre_api_request": "duplicates the llm_execution frame's ids from a hook thread",
-    "pre_tool_call": "duplicates the tool_execution frame's ids and can veto a tool",
-    "on_session_start": "fires per turn before pre_llm_call with no turn_id to key on",
-    "transform_llm_output": "a transform: its return value changes what the user sees",
-    "transform_tool_result": "a transform: its return value changes what the model sees",
-    "transform_terminal_output": "a transform: its return value changes terminal output",
-    "transform_api_error_classification": "a transform: its return value changes retry policy",
-    "on_stream_start": "the wire is the authority for content and timing",
-    "on_stream_delta": "the wire is the authority for content, and it costs a call per delta",
-    "on_stream_end": "the wire is the authority for content and timing",
-    "on_interim_message": "content",
-    "pre_verify": "its return value decides whether the turn continues",
-    "on_session_open": _STORE,
-    "on_session_reset": _STORE,
-    "on_session_delete": _STORE,
-    "on_skill_lifecycle": "skill lifecycle facts, not a turn",
-    "pre_gateway_dispatch": "can skip or rewrite an incoming message, and carries the sender",
-    "post_gateway_admission": "carries the sender, which is end-user identity and not recorded",
-    "agent_loop_stopped": "a gateway stop names a session key, not a turn; the interrupted "
-    "turn's on_session_end closes the turn",
-    "pre_approval_request": _IN_TOOL,
-    "post_approval_response": _IN_TOOL,
-    "on_human_input_request": "content, inside a tool frame",
-    "on_human_input_resolved": "content, inside a tool frame",
-    "on_room_member_activity": "hosted group chat, not measured",
-    "pre_transcription": "its return value can rewrite transcription parameters",
-    "kanban_task_claimed": _KANBAN,
-    "kanban_task_completed": _KANBAN,
-    "kanban_task_blocked": _KANBAN,
-    "on_kanban_worker_spawned": _KANBAN,
-    "on_kanban_worker_exited": _KANBAN,
-    "on_kanban_worker_stale_claim": _KANBAN,
-    "on_kanban_task_updated": _KANBAN,
-    "on_kanban_dispatch_tick": _KANBAN,
-    "gateway_platform_event": "platform envelopes such as reactions and edits, not a turn",
-    "pre_command": "slash commands, not a turn",
-    "post_compaction": "the compaction's model calls arrive as auxiliary calls; this adds only "
-    "a summary of content",
-    "post_curator_run": "curator passes write files, not turns",
-}
 
 
 # -- parsing -----------------------------------------------------------------------------------

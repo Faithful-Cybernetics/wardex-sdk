@@ -26,7 +26,7 @@ sys.path.insert(0, str(_REPO / "scripts"))
 sys.path.insert(0, str(_REPO / "scripts" / "compat" / "pytest_plugins"))
 
 import compat_widen  # noqa: E402
-from compat import kinds, manifest, model, plan  # noqa: E402
+from compat import claim, kinds, manifest, model, plan, render  # noqa: E402
 from compat import point as point_runner  # noqa: E402
 
 _TESTS = Path(__file__).parent
@@ -38,6 +38,9 @@ _NOTHING_PUBLISHED = {"problems": [], "points": [], "adapters": {}}
 def _no_published_release(monkeypatch):
     """No test here reaches PyPI or a tag unless it says so."""
     monkeypatch.setattr(plan, "fetch_published", lambda cutoff, only=None: _NOTHING_PUBLISHED)
+    # Nor npm, the GitHub API or another repository. With no outside facts a plan holds
+    # the tested ranges alone, which is what the tests of those rules are about.
+    monkeypatch.setattr(plan, "fetch_facts", lambda cadence: None)
 
 
 def _release(version: str, day: str, *, python: str = ">=3.10", yanked: bool = False) -> dict:
@@ -886,6 +889,7 @@ def test_a_plan_says_what_it_speaks_for(tmp_path, monkeypatch):
         "covers": {"framework": ["openai_agents"]},
         "partial": False,
         "builds": {},
+        "declared": plan.declared(),
     }
     assert whole["schema"] == model.SCHEMA == 2
     assert whole["published"] is None and whole["unplanned"] == []
@@ -916,7 +920,7 @@ def test_the_schedule_in_the_workflow_is_the_table_of_cadences():
 
 # --- a fork that inherits the workflows -----------------------------------------
 
-_UPSTREAM = "github.repository == 'wardex-labs/wardex-sdk'"
+_UPSTREAM = "github.repository == 'Faithful-Cybernetics/wardex-sdk'"
 
 
 def _jobs(workflow: str) -> dict[str, str]:
@@ -927,8 +931,14 @@ def _jobs(workflow: str) -> dict[str, str]:
 
 
 def test_the_upstream_the_workflows_name_is_the_repository_the_package_names():
+    """The repository's name is written in four places. A move that misses the workflows
+    starts nothing on the schedule and says nothing; one that misses the others prints
+    links to the old address."""
     urls = (_REPO / "sdks/python/pyproject.toml").read_text(encoding="utf-8")
-    assert 'Repository = "https://github.com/wardex-labs/wardex-sdk"' in urls
+    (name,) = re.findall(r'^Repository = "https://github\.com/(.+)"$', urls, flags=re.M)
+    assert f"github.repository == '{name}'" == _UPSTREAM
+    assert f"https://github.com/{name}" == render.REPO_URL
+    assert claim._RECORDS.startswith(f"{name}/")
 
 
 def test_a_fork_starts_no_scheduled_run_and_writes_no_issue_or_record():

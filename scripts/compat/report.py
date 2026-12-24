@@ -20,6 +20,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -53,9 +54,12 @@ ROLE_WORDS = {
     "floor": "oldest tested release",
     "minor_newest": "newest patch of a tested line",
     "claim_top": "newest tested release",
+    "named": "earlier tested release",
     "claim_top_oldpy": "newest tested release, oldest Python",
     "beyond": "newer than the tested range",
     "displaced": "failed as the newest tested release, since replaced",
+    "prerelease": "pre-release ahead of the newest release",
+    "devbranch": "head of the default branch",
 }
 CAUSE_WORDS = {
     "new_version": "the newer release",
@@ -246,6 +250,9 @@ def records(plan: dict, results: dict[str, dict], run: dict) -> list[dict]:
                     and (v is None or isinstance(v, (str, bool, int)))
                 },
                 "install_outcome": clean((result.get("install") or {}).get("outcome", "")),
+                # What the installer said when it refused: for frameworks that cannot be
+                # installed together, this is the finding.
+                "install_detail": _refusal(result, 400),
                 "rerun_passed": (result.get("rerun") or {}).get("passed") is True
                 if result.get("rerun")
                 else None,
@@ -299,7 +306,9 @@ def _recipe(point: dict | None) -> dict | None:
 _NOT_OWED = ("floor", "displaced")
 
 
-def next_displaced(state: dict, plan: dict, results: dict[str, dict]) -> dict:
+def next_displaced(
+    state: dict, plan: dict, results: dict[str, dict], *, late: bool = False
+) -> dict:
     """Releases inside the tested range that failed and that no rule picks any more.
 
     The newest release of a line is a point only while it is the newest. One
@@ -308,6 +317,10 @@ def next_displaced(state: dict, plan: dict, results: dict[str, dict]) -> dict:
     here and the next plan makes it a point of its own. It leaves the list when
     that point passes, or when the plan stops making the point: the table lists
     the release as bad, the range no longer holds it, or the index withdrew it.
+
+    The plan of a run that is behind (`late`) is no evidence of what is planned now: a
+    release it made no point of stays remembered, and a point it has no result for is not
+    a point that is no longer planned.
     """
     kept: dict[str, list[dict]] = {}
     for adapter, items in (state.get("displaced") or {}).items():
@@ -318,6 +331,9 @@ def next_displaced(state: dict, plan: dict, results: dict[str, dict]) -> dict:
             continue
         for item in items:
             result = results.get(item["key"]) or _picked_again(item, results)
+            if result is None and late:
+                kept.setdefault(adapter, []).append(item)
+                continue
             # No point at all means the plan no longer claims the release. A point that ran
             # it settles it either way: a pass ends it, and a failure at a rule's own point
             # is on that point's record from here on.
@@ -338,6 +354,8 @@ def next_displaced(state: dict, plan: dict, results: dict[str, dict]) -> dict:
                 continue
             adapter = result["adapter"]
             python = before.get("python") or result.get("planned_python") or ""
+        elif late:
+            continue
         else:
             # Its point is no longer planned at all: the rules moved (the floor now sits on
             # its line, the line it was the newest patch of became the top one). The
@@ -400,6 +418,51 @@ def _counted(result: dict) -> bool:
     time: failing there and failing with today's are two findings, each with its own
     first day. Not a published wardex either: that is another build's count."""
     return _own(result) and result["in_claim"] and result["role"] != "floor"
+
+
+#: What a point can leave and have said nothing of its release: no result, a run that
+#: broke, an index or network that could not be reached.
+SILENT = frozenset({"no_result", "harness_error", "install_network"})
+
+
+def says(result: dict) -> bool:
+    """Whether what a watching point left is news about its subject.
+
+    A pass and a failure are. So is a set of frameworks that will not install together, a
+    release inside the range that will not install as asked, and test dependencies that
+    will not install beside it: each is what the point found. A day it left nothing, broke
+    or could not reach the index says nothing; neither does a release above the range that
+    will not install, which asks nothing of anyone."""
+    outcome = result["outcome"]
+    if outcome in SILENT:
+        return False
+    if outcome in NOT_OURS:
+        return together(result) or bool(result["in_claim"])
+    return True
+
+
+def together(result: dict) -> bool:
+    """Whether a refusal to install is of several frameworks at once: what a point that
+    installs them together finds, and not a matter of the index or the interpreter."""
+    return result["outcome"] == "not_installable" and len(result.get("adapters") or []) > 1
+
+
+def standing(entry: dict, result: dict) -> dict:
+    """What stands as a watched point's last word on the release it runs today, or {}.
+
+    What it last found (`last_said`), or, in a state written before that was kept, the last
+    day it was run."""
+    word = entry.get("last_said") or entry.get("last_checked") or {}
+    return word if word.get("targets") == result["targets"] else {}
+
+
+def outranked(result: dict, word: dict) -> bool:
+    """Whether what a point found today gives way to a failure that stands. A release that
+    failed and now will not install, or whose test dependencies will not install beside
+    it, was not run today: it is still a release that failed. Several frameworks that no
+    longer install together are news about the set, and stand on their own."""
+    ran = result["outcome"] in GREEN | FAILED
+    return not ran and not together(result) and word.get("outcome") in FAILED
 
 
 def next_failing(state: dict, results: dict[str, dict], run: dict) -> dict[str, str]:
@@ -505,10 +568,15 @@ def _versions(state: dict, plan: dict | None, run: dict) -> dict:
         return kept
 
     main = versions.get("main") or {}
+    # Which build the rows are of. Only a whole run that asked about the tested ranges
+    # ran them all at its own commit: a run of one adapter, or one of a cadence that plans
+    # no framework point, must not put its commit on rows another run found.
+    whole = not plan.get("partial") and bool(plan["adapters"])
+    stamp = run if whole or not main else {f"sdk_{k}": main.get(k) for k in ("version", "commit")}
     versions["main"] = {
-        "version": run["sdk_version"],
-        "commit": run["sdk_commit"],
-        "date": run["date"],
+        "version": stamp["sdk_version"],
+        "commit": stamp["sdk_commit"],
+        "date": run["date"] if whole or not main else main.get("date"),
         "adapters": merged(main, plan["adapters"]),
         "claims": [
             {name: _prose(claim.get(name) or "") for name in ("says", "proof", "why")}
@@ -530,7 +598,7 @@ def _versions(state: dict, plan: dict | None, run: dict) -> dict:
 
 #: How long the list of runs remembers a run. The release gate reads the last two days.
 RUN_LIST_DAYS = 7
-_RUN_KEPT = ("id", "attempt", "started_at", "date", "scope", "ref", "sdk_commit", "url")
+_RUN_KEPT = "id attempt started_at date scope cadence ref sdk_commit url".split()
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -580,6 +648,86 @@ def run_list(before: object, run: dict, *, now: str | None = None) -> list[dict]
 LIST_GONE = "gone"
 
 
+def behind(state: dict, run: dict, tip: str | None, ran: Iterable[str] = ()) -> str:
+    """Why this run is not the one to say how things stand now, or "".
+
+    The state is what the newest run of the newest code knows. Two runs are not that. A
+    run planned before a run that has already reported: its failed jobs were run again
+    after a later run wrote. And a run started again at a commit that is no longer the tip
+    of its branch: GitHub re-runs a run with the code of its own commit, which does not
+    know what was declared since. Either, acting as the newest word, would undo what the
+    newer run wrote, forget points its plan has not heard of and close their issues. Such
+    a run adds what only it knows and takes nothing away: it forgets nothing, writes
+    nothing over what a later run found, and has no say about how the run itself stands.
+
+    `tip` is the commit the run's branch points at now, or empty when that is not known.
+    `ran` are the points this run has a result for. The list of runs forgets a run after a
+    week and a run can be started again for longer than that, so a point that itself holds
+    a newer word than this run's says the same thing the list would have said."""
+    mine = gate.run_of({"run": run})
+    for entry in state.get("runs") or [] if isinstance(state.get("runs"), list) else []:
+        if not gate.entry_ok(entry) or entry["ref"] != run["ref"]:
+            continue
+        same = (entry.get("cadence") or kinds.ISSUE_WRITER) == run["cadence"]
+        if same and mine is not None and gate.run_of({"run": entry}) > mine:
+            return "a run planned after this one has already reported"
+    if off_tip(run, tip):
+        return (
+            "this is a run started again at a commit that is no longer the tip of its branch"
+            if tip
+            else "this is a run started again, and what its branch points at now is not known"
+        )
+    points = state.get("points") or {}
+    for key in ran:
+        last = (points.get(key) or {}).get("last") or {}
+        # Only a point that names the run that wrote it: one written before runs were kept
+        # on points is told by its day, which a run planned later the same day shares.
+        if _named(last) and spoken_for(last, run):
+            return "a point this run ran already holds the word of a newer build or a later run"
+    return ""
+
+
+def off_tip(run: dict, tip: str | None) -> bool:
+    """Whether this is a run started again at a commit its branch no longer points at.
+
+    A first attempt starts at the tip, whatever is pushed while it runs. A later attempt
+    runs the code of the run's own commit, and builds that commit's wheel."""
+    return str(run.get("attempt") or "1") != "1" and tip != run["sdk_commit"]
+
+
+def _named(last: dict) -> bool:
+    """Whether what a point last said names the run that said it."""
+    by = last.get("run")
+    return isinstance(by, list) and len(by) == 2 and all(isinstance(part, str) for part in by)
+
+
+def spoken_for(last: dict, run: dict) -> bool:
+    """Whether what a point last said is the word of a newer build, or a later word of
+    the same build, which a run that is behind must leave standing.
+
+    Not by the day: two runs planned on one day are told apart. And not by the plan
+    alone: every job of an old run, run again, makes a plan today, and still builds its
+    old commit. Two things are known of the run that wrote a point, its id and its
+    commit, and of them:
+
+    - Another commit is another build, and which is the newer cannot be read from the
+      commits. It can be read from the runs: a run keeps its id and its commit through
+      every attempt, ids rise with each new run, a branch moves forward and a run starts
+      at its tip. The run created later built the newer commit, whenever either was
+      planned.
+    - The same commit is the same build, and the word planned later is the later one.
+
+    A point written before the run was kept on it is told by its day, and on the same day
+    is left standing."""
+    by = last.get("run")
+    if _named(last):
+        if by[1] != run["id"] and last.get("commit") != run["sdk_commit"]:
+            # Ids are numbers written as text: the longer is the greater.
+            return (len(by[1]), by[1]) > (len(run["id"]), run["id"])
+        return (by[0], by[1]) > (run["started_at"], run["id"])
+    return str(last.get("date") or "") >= run["date"]
+
+
 def list_was_kept(state_dir: Path, days: list[str]) -> bool:
     """Whether a record line of the last week was written by a report that kept the list.
 
@@ -607,12 +755,30 @@ def list_was_kept(state_dir: Path, days: list[str]) -> bool:
 
 
 def next_state(
-    state: dict, results: dict[str, dict], run: dict, results_dir: Path, plan: dict | None = None
+    state: dict,
+    results: dict[str, dict],
+    run: dict,
+    results_dir: Path,
+    plan: dict | None = None,
+    *,
+    late: bool = False,
 ) -> dict:
     """The small file the next run reads: each point's last record, last check and last pass,
-    and the failed releases a newer one has replaced."""
+    and the failed releases a newer one has replaced.
+
+    `late` is a run that is behind (`behind`). It adds what only it knows: a point no
+    later run has spoken for takes its result, and a release it saw failing that no point
+    runs any more is remembered. It takes nothing away: nothing is forgotten, and a point
+    a newer build or a later run has spoken for keeps what it said (`spoken_for`)."""
     points = dict(state.get("points", {}))
     locks: dict[str, Path] = {}
+    found = results
+    if late:
+        results = {
+            key: result
+            for key, result in found.items()
+            if not spoken_for((points.get(key) or {}).get("last") or {}, run)
+        }
     failing = next_failing(state, results, run)
     for key, result in results.items():
         entry = dict(points.get(key, {}))
@@ -630,6 +796,12 @@ def next_state(
             "cause": result["cause"],
             "targets": result["targets"],
             "url": run["url"],
+            # Which run wrote this, as the list of runs orders them: a run that is behind
+            # leaves standing what a run planned after it said.
+            "run": [run["started_at"], run["id"]],
+            # Which commit of this repository ran it: a run of one adapter, and the weekly
+            # run, leave rows of another commit than the one the page is headed with.
+            "commit": run["sdk_commit"],
             "failed_ids": [clean(node, 300) for node in tests.get("failed_ids", [])[:200]],
             "excluded_files": [clean(name) for name in tests.get("excluded_files", [])[:200]],
         }
@@ -647,6 +819,23 @@ def next_state(
                 "cause": result["cause"],
                 "targets": result["targets"],
                 "python": result.get("planned_python"),
+                "failed_ids": [clean(node, 300) for node in tests.get("failed_ids", [])[:200]],
+            }
+        if not is_watching(result) or (entry.get("last_said") or {}).get("targets") not in (
+            None,
+            result["targets"],
+        ):
+            # About another release, or about a point that is no longer only watched: a
+            # point that can turn the run red says what it found on its own lines.
+            entry.pop("last_said", None)
+        if is_watching(result) and says(result) and not outranked(result, standing(entry, result)):
+            # What a watched point last found, a refusal to install included. A day it says
+            # nothing, its issue says this again, in the same words and with the same mark.
+            entry["last_said"] = {
+                "date": run["date"],
+                "outcome": result["outcome"],
+                "cause": result["cause"],
+                "targets": result["targets"],
                 "failed_ids": [clean(node, 300) for node in tests.get("failed_ids", [])[:200]],
             }
         # The first day of the failure this release is in now. A day it could not be checked
@@ -688,7 +877,8 @@ def next_state(
         points[key] = entry
     scope = (plan or {}).get("scope") or {}
     forgotten: list[str] = []
-    for key in [key for key in points if key not in results]:
+    gone: list[dict] = []
+    for key in [] if late else [key for key in points if key not in results]:
         # A point this run was in a position to plan and did not: the question is no longer
         # asked (the release left the range, a newer line replaced it). Anything outside
         # what the run covers is left exactly as the run that does cover it wrote it.
@@ -697,18 +887,45 @@ def next_state(
         subject = identity.get("subject") or key.split("--")[0]
         # A kind nobody declares any more has no run that could cover it, so the first
         # whole run forgets its points; otherwise they would stay on an issue for good.
-        retired = kind not in kinds.KINDS and not scope.get("partial", True)
+        # Only the run that writes issues does this, so that the issue a retired check kept
+        # open hears of it from the same run that forgets it.
+        whole = not scope.get("partial", True)
+        writer = scope.get("cadence", kinds.ISSUE_WRITER) == kinds.ISSUE_WRITER
+        retired = kind not in kinds.KINDS and whole and writer
+        # A subject its kind's rule no longer knows (a set of frameworks taken out of the
+        # declarations) is planned by no run again. The run that writes issues forgets it,
+        # whichever run used to plan it, and leaves a trace so that its issue is closed.
+        known = scope.get("declared", {}).get(kind)
+        undeclared = whole and writer and known is not None and subject not in known
         # A point about another wardex release than the one this run planned is that
         # release's history, kept for its page.
         build = (identity.get("sdk") or {}).get("version")
         builds = scope.get("builds", {}).get(kind)
-        if not retired and build is not None and builds is not None and build not in builds:
+        if not retired and build is not None and (builds is None or build not in builds):
+            # Also on a day the newest release could not be read: with no release planned,
+            # every remembered one is another release than the one this run planned.
             continue
-        if retired or subject in scope.get("covers", {}).get(kind, ()):
+        if retired or undeclared or subject in scope.get("covers", {}).get(kind, ()):
+            last = points[key].get("last") or {}
+            if retired or undeclared:
+                # The question itself went away: no later run knows of this point, so this
+                # run leaves a trace for the issue it may have kept open. The issue is
+                # closed by the same run, and says a check that was not passing is gone,
+                # not fixed.
+                gone.append(
+                    {
+                        "subject": subject,
+                        "key": key,
+                        "kind": kind,
+                        "date": last.get("date"),
+                        "undeclared": not retired,
+                        "failing": last.get("outcome") not in GREEN,
+                    }
+                )
             del points[key]
             forgotten.append(key)
     seen = dict(state.get("kinds") or {})
-    if not scope.get("partial", True):
+    if not scope.get("partial", True) and not late:
         for kind in scope.get("covers", {}):
             mine = [r for r in results.values() if r.get("kind", "framework") == kind]
             seen[kind] = {"last_complete": run["date"], "points": len(mine)}
@@ -718,15 +935,46 @@ def next_state(
         "kinds": seen,
         "last_scheduled": state.get("last_scheduled"),
         "release": state.get("release"),
-        "versions": _versions(state, plan, run),
+        # Which build the pages are of is the later run's to say.
+        "versions": state["versions"]
+        if late and state.get("versions")
+        else _versions(state, plan, run),
         "runs": run_list(state.get("runs"), run),
+        # Of this run only: the next run has nothing left to retire.
+        "retired": gone,
     }
-    if (plan or {}).get("published"):
+    if (plan or {}).get("published") and not late:
         out["release"] = plan["published"]["version"]
     out["displaced"] = (
-        next_displaced(state, plan, results) if plan else state.get("displaced") or {}
+        next_displaced(state, plan, results, late=late) if plan else state.get("displaced") or {}
     )
-    out["failing"] = _still_asked(failing, plan, results, out["displaced"])
+    if late:
+        # A release it saw failing, under a point a later run has moved to another
+        # release: no point runs it any more, and this run is the only one that knows.
+        for key in sorted(set(found) - set(results)):
+            result, now = found[key], (points[key].get("last") or {}).get("targets")
+            if not (_counted(result) and result["outcome"] in FAILED):
+                continue
+            if now == result["targets"] or result["role"] == "displaced":
+                continue
+            python = result.get("planned_python") or ""
+            item = {
+                "key": f"{result['adapter']}--displaced--"
+                f"{displaced_line(result['targets'], python)}",
+                "targets": result["targets"],
+                "python": python,
+                "failed_on": run["date"],
+            }
+            kept = out["displaced"].setdefault(result["adapter"], [])
+            if all(other["key"] != item["key"] for other in kept):
+                kept.append(item)
+            failing.setdefault(
+                release_id(result["adapter"], result["targets"], python), run["date"]
+            )
+        out["displaced"] = {
+            name: items for name, items in sorted(out["displaced"].items()) if items
+        }
+    out["failing"] = failing if late else _still_asked(failing, plan, results, out["displaced"])
 
     def keys(remembered: dict) -> set[str]:
         return {item["key"] for items in remembered.values() for item in items}
@@ -736,8 +984,12 @@ def next_state(
         # that must not outrank the newer failure.
         if key in points:
             points[key] = {k: v for k, v in points[key].items() if k != "last_checked"}
-    if run["event"] == "schedule":
+    writer = run.get("cadence", kinds.ISSUE_WRITER) == kinds.ISSUE_WRITER
+    if run["event"] == "schedule" and writer and not late:
         out["last_scheduled"] = run["started_at"]
+    # What a run that is behind found for points a later run has spoken for: on its lines,
+    # and on no issue as today's word.
+    out["_older"] = sorted(set(found) - set(results))
     out["_locks"] = locks
     # A forgotten point's lock goes with it. A key that is planned again later starts with
     # no last pass at all, instead of with a lock the state knows nothing about.
@@ -749,7 +1001,11 @@ def next_state(
 
 
 def _version(result: dict) -> str:
-    return ", ".join(f"{dist} {version}" for dist, version in result["targets"].items())
+    # A scoped npm package is named with an at-sign, and no at-sign is ever written to an
+    # issue: the scope and the name say which package it is.
+    return ", ".join(
+        f"{dist.removeprefix('@')} {version}" for dist, version in result["targets"].items()
+    )
 
 
 def _planned_sdk(result: dict) -> dict:
@@ -772,9 +1028,9 @@ def _table(rows: list[dict]) -> list[str]:
     ]
     for result in rows:
         lines.append(
-            f"| {ROLE_WORDS.get(result['role'], clean(result['role']))} | {_wardex(result)} "
+            f"| {_point_words(result)} | {_wardex(result)} "
             f"| {code(_version(result))} "
-            f"| {code(result.get('python') or '-')} | {OUTCOME_WORDS[result['outcome']]} "
+            f"| {code(result.get('python') or '-')} | {_outcome_words(result)} "
             f"| {CAUSE_WORDS.get(result['cause'], '')} |"
         )
     return lines
@@ -818,7 +1074,9 @@ def _remembered_rows(state: dict | None, subject: str, results: dict[str, dict])
             # A wardex release a newer one replaced. Its points are history, shown on its
             # own page; nobody is asked to do anything about them.
             continue
-        said, checked = last, entry.get("last_checked") or {}
+        # A watched point remembers what it last found, a refusal to install included; a point
+        # that is not watched, the last day it was run.
+        said, checked = last, entry.get("last_said") or entry.get("last_checked") or {}
         if last.get("outcome") not in GREEN | FAILED and checked.get("targets") == identity.get(
             "targets"
         ):
@@ -890,6 +1148,55 @@ def _kind_label(result: dict) -> str:
     return label
 
 
+#: What an issue says of a subject that is not an adapter with a tested range.
+_NO_RANGE = {
+    "evidence": "live",
+    "replay_of": None,
+    "claim": {},
+    "said": {},
+    "newest": None,
+    "prerelease_ahead": None,
+    "notes": [],
+    "problems": [],
+}
+
+
+def subject_info(name: str, plan: dict) -> dict:
+    """What is known about a subject: the adapter's facts when it is one the plan worked
+    out, else its name alone. A set of frameworks run together is a subject, and so is a
+    program with no tested range; neither has a row in the table of tested versions."""
+    info = plan["adapters"].get(name)
+    if info:
+        return info
+    label = ((plan.get("subjects") or {}).get(name) or {}).get("label")
+    return {**_NO_RANGE, "label": label if isinstance(label, str) and label else name}
+
+
+def _outcome_words(result: dict) -> str:
+    """What a row's outcome is called. Several frameworks that will not install are not a
+    matter of the interpreter: they cannot be installed together."""
+    if together(result):
+        return "cannot be installed together"
+    return OUTCOME_WORDS[result["outcome"]]
+
+
+def _refusal(result: dict, limit: int) -> str:
+    """What the installer said when it refused, on one line."""
+    detail = (result.get("install") or {}).get("detail", "")
+    return clean(" ".join(str(detail).split()), limit)
+
+
+def _point_words(result: dict) -> str:
+    """What a row is, in the table of an issue or a summary: its role, and its kind when
+    that is not the plain question of a framework release."""
+    role = ROLE_WORDS.get(result["role"], clean(result["role"]))
+    built = _planned_sdk(result).get("origin", "build") == "build"
+    if result.get("kind", "framework") == "framework" or not built:
+        # A release from PyPI is told apart by the column that says which wardex it is.
+        return role
+    return f"{_kind_label(result)}: {role}"
+
+
 def _kind_closes(result: dict) -> str:
     kind = kinds.KINDS.get(result.get("kind", "framework"))
     return kind.closes if kind and kind.closes else "when it passes"
@@ -905,7 +1212,7 @@ def adapter_issue(
     checked today (the index was down, it would not install), is still failing
     as far as anyone knows: it stays on the list, worded as such.
     """
-    info = plan["adapters"][name]
+    info = subject_info(name, plan)
     known = (state or {}).get("points", {})
     remembered = {item["key"]: item for item in (state or {}).get("displaced", {}).get(name, [])}
     counted = (state or {}).get("failing") or {}
@@ -915,6 +1222,9 @@ def adapter_issue(
     results = {**old, **results}
     mine = [r for r in results.values() if r.get("subject", r["adapter"]) == name]
     watched = []
+    # Lines of points that could not be checked and are not known to have failed. They are
+    # shown and count for nothing: what a point could not say is no news about its subject.
+    unknown: list[str] = []
     todo, marks, failing, unchecked = [], [], [], []
     spoken: set[str] = set()
     for result in mine:
@@ -926,18 +1236,56 @@ def adapter_issue(
         elif outcome == "fail":
             what = "does not finish its tests (the run timed out, or failed outside any test)"
         else:
-            what = OUTCOME_WORDS[outcome]
+            what = _outcome_words(result)
+            said = _refusal(result, 300)
+            if outcome == "not_installable" and said:
+                # In a code span: what an installer prints can hold anything.
+                what += f" (the installer said: {code(said, 300)})"
         as_of = old[result["key"]]["as_of"] if result["key"] in old else ""
         when = f" (last run {code(as_of)})" if as_of else ""
         if is_watching(result):
             # Reported, and never an argument for red. Said apart, so nobody reads a
             # watching failure as a broken promise or a promise as merely watched.
-            if outcome in GREEN or (outcome in NOT_OURS and not result["in_claim"]):
+            if outcome in GREEN:
+                if result["key"] in old:
+                    unchecked.append(f"{version} (not run by this run)")
+                continue
+            before = standing(known.get(result["key"], {}), result)
+            if not says(result) or outranked(result, before):
+                if before.get("outcome") not in (None, *GREEN):
+                    # What the point found when this release was last checked still stands,
+                    # and is the same thing to say as on the day it found it: a day it says
+                    # nothing must neither close an issue nor post a comment.
+                    then = before["outcome"]
+                    found = (
+                        "did not pass"
+                        if then in FAILED
+                        else _outcome_words({**result, "outcome": then})
+                    )
+                    watched.append(
+                        f"{_kind_label(result)}: {version} {found} when it was last checked, "
+                        f"on {code(before.get('date', ''))}, and could not be checked since "
+                        f"({what}). Closes {_kind_closes(result)}."
+                    )
+                    marks.append([result["key"], "watching", then, before.get("failed_ids", [])])
+                    continue
+                # Nothing is known of it, and so nothing is asked: a wheel that did not
+                # build or an index that was down must not open an issue for everything that
+                # is watched. It is named, on the issue and in the words an issue closes
+                # with, so that not checked is never read as passed.
+                unknown.append(
+                    f"{_kind_label(result)}: {version} could not be checked{when} "
+                    f"({what}), so nothing is known of it."
+                )
+                unchecked.append(f"{version} ({what})")
                 continue
             watched.append(
                 f"{_kind_label(result)}: {version} {what}{when}. Closes {_kind_closes(result)}."
             )
-            marks.append([result["key"], "watching", outcome, nodes])
+            # As the state keeps them, so that the day after says the same thing.
+            marks.append(
+                [result["key"], "watching", outcome, [clean(node, 300) for node in nodes[:200]]]
+            )
             if nodes:
                 failing.append((result, nodes))
             continue
@@ -1020,6 +1368,54 @@ def adapter_issue(
                 "once that it is untested. This closes when the adapter supports it and the "
                 "range includes it."
             )
+        elif not result["in_claim"] and outcome not in GREEN:
+            # Above the range and not checked today. What it said when this release was
+            # last checked still stands: a day the index was down is no day it passed.
+            before = known.get(result["key"], {}).get("last_checked") or {}
+            widen = before.get("outcome") in GREEN and info["evidence"] == "live"
+            if widen and before.get("targets") == result["targets"]:
+                # The pass that showed the range can be widened is still the last word on
+                # this release, in the same words as on the day it passed.
+                todo.append(
+                    f"{version} is newer than the tested range and passed when it was last "
+                    f"checked, on {code(before.get('date', ''))}; it could not be checked "
+                    f"today ({OUTCOME_WORDS[outcome]}). The range can be widened to include "
+                    "it: the table of tested versions, the test pin and the README."
+                )
+                unchecked.append(f"{version} ({OUTCOME_WORDS[outcome]})")
+                marks.append(
+                    [
+                        result["key"],
+                        before["outcome"],
+                        before.get("cause"),
+                        before.get("failed_ids", []),
+                    ]
+                )
+                continue
+            if before.get("outcome") not in FAILED or before.get("targets") != result["targets"]:
+                # Nothing is known of it, and nothing is asked. Named, like the rest that
+                # could not be checked.
+                unknown.append(
+                    f"{version} is newer than the tested range and could not be checked today "
+                    f"({OUTCOME_WORDS[outcome]}), so nothing is known of it."
+                )
+                unchecked.append(f"{version} ({OUTCOME_WORDS[outcome]})")
+                continue
+            todo.append(
+                f"{version} is newer than the tested range. It did not pass when it was last "
+                f"checked, on {code(before.get('date', ''))}, and could not be checked today: "
+                f"{OUTCOME_WORDS[outcome]}. This closes when the adapter supports it and the "
+                "range includes it."
+            )
+            marks.append(
+                [
+                    result["key"],
+                    before["outcome"],
+                    before.get("cause"),
+                    before.get("failed_ids", []),
+                ]
+            )
+            continue
         elif not result["in_claim"] and outcome in GREEN and info["evidence"] == "live":
             todo.append(
                 f"{version} is newer than the tested range and passes. The range can be widened "
@@ -1027,7 +1423,11 @@ def adapter_issue(
             )
         else:
             continue
-        marks.append([result["key"], outcome, result["cause"], nodes])
+        # The names as the state keeps them, so that a day the release cannot be checked
+        # says the same thing as the day it failed, whatever the names hold.
+        marks.append(
+            [result["key"], outcome, result["cause"], [clean(n, 300) for n in nodes[:200]]]
+        )
         if nodes:
             failing.append((result, nodes))
 
@@ -1060,15 +1460,27 @@ def adapter_issue(
         for dist, lines in info["claim"].items()
     )
     fingerprint = _fingerprint(sorted(marks, key=json.dumps))
+    if info["claim"]:
+        about = [
+            f"The daily compatibility run tests the wardex adapter for {code(info['label'])} "
+            "against exact framework releases, each in an environment that holds only this "
+            "framework. Every run rewrites this issue, and it closes itself when nothing below "
+            "needs doing.",
+            "",
+            f"- Tested range: {claim}",
+            f"- Newest release on PyPI: {code(info['newest'])}",
+        ]
+    else:
+        about = [
+            f"What the compatibility run finds for {code(info['label'])}, which has no row of "
+            "its own in the table of tested versions. Every daily run rewrites this issue, and "
+            "it closes itself when nothing below needs doing.",
+            "",
+        ]
     body = [
         f"<!-- compat-key: {name} -->",
         f"<!-- compat-fingerprint: {fingerprint} -->",
-        f"The daily compatibility run tests the wardex adapter for {code(info['label'])} against "
-        "exact framework releases, each in an environment that holds only this framework. "
-        "Every run rewrites this issue, and it closes itself when nothing below needs doing.",
-        "",
-        f"- Tested range: {claim}",
-        f"- Newest release on PyPI: {code(info['newest'])}",
+        *about,
         f"- Last run: {code(run['date'])}, wardex {code(run['sdk_version'])} at "
         f"{code(run['sdk_commit'][:10])} ([run]({run['url']}))",
     ]
@@ -1079,13 +1491,18 @@ def adapter_issue(
             "program behaves the same."
         )
     if info["prerelease_ahead"]:
-        body.append(f"- A pre-release exists and is not run: {code(info['prerelease_ahead'])}")
+        body.append(
+            f"- A pre-release ahead of the newest release exists: {code(info['prerelease_ahead'])}"
+        )
     body += [f"- Note: {clean(note)}" for note in info.get("notes", [])]
     body += ["", "### What needs doing", ""]
     body += [f"- {line}" for line in todo] or ["Nothing."]
     if watched:
         body += ["", "### Watching (never turns the run red)", ""]
         body += [f"- {line}" for line in watched]
+    if unknown:
+        body += ["", "### Not checked today", ""]
+        body += [f"- {line}" for line in unknown]
     body += ["", "### Points", "", *_table(mine)]
     if _left_out(mine):
         body += ["", *_left_out(mine)]
@@ -1104,10 +1521,48 @@ def adapter_issue(
     )
     if unchecked:
         closing += " Not checked today: " + "; ".join(unchecked) + "."
-    closing += (
-        " If a change to wardex is what fixed it, a wardex release published before that "
-        "commit does not contain the fix. Closing."
-    )
+    seen = [r for r in mine if r["key"] not in old and r["outcome"] in GREEN | FAILED]
+    if unchecked and not seen:
+        # Nothing passed, because nothing was looked at: not the words of a fix.
+        closing = (
+            "Nothing here is known to need doing, and nothing of it could be checked today: "
+            + "; ".join(unchecked)
+            + ". It opens again if what is checked next does not pass."
+        )
+    traces = [
+        item
+        for item in (state or {}).get("retired") or []
+        if isinstance(item, dict) and item.get("subject") == name
+    ]
+    if not mine and traces:
+        # Nothing was checked, so nothing passed: the question itself went away.
+        closing = f"Nothing here is asked any more: no run plans a check of {code(name)} again."
+    left = []
+    for item in traces:
+        if not item.get("failing", True):
+            continue
+        # Not fixed: no longer asked. Said, so a closed issue is not read as a pass.
+        why = (
+            "nothing declares it any more"
+            if item.get("undeclared")
+            else f"its kind ({code(item.get('kind', ''))}) was retired"
+        )
+        left.append(
+            f"The check {code(item.get('key', ''))} was not passing when it was last run "
+            f"({code(item.get('date', ''))}) and is no longer run: {why}. That is not a pass."
+        )
+    closing += "".join(f" {sentence}" for sentence in left)
+    if left and (todo or watched):
+        # The issue stays open for something else, and the trace is of this run alone:
+        # said here and in a comment of its own, or it would never be said.
+        body += ["", "### No longer run", "", *[f"- {sentence}" for sentence in left]]
+    if closing.startswith(("Nothing here is asked", "Nothing here is known")):
+        closing += " Closing."
+    else:
+        closing += (
+            " If a change to wardex is what fixed it, a wardex release published before that "
+            "commit does not contain the fix. Closing."
+        )
     return {
         "key": name,
         "title": f"Compatibility: {info['label']}",
@@ -1116,7 +1571,16 @@ def adapter_issue(
         "open": bool(todo or watched),
         "changes": [*todo, *watched],
         "closing": closing,
+        "left": left,
     }
+
+
+def _unusable(result: dict) -> str:
+    """What is said of a point that left no usable result: its key, and why in its own
+    words when it left any."""
+    detail = result.get("harness_error") or result.get("note") or ""
+    said = f" It said: {code(detail, 300)}" if detail else ""
+    return f"{code(result['key'])} left no usable result.{said}"
 
 
 def health_issue(plan: dict, results: dict[str, dict], state: dict, run: dict) -> dict:
@@ -1136,9 +1600,7 @@ def health_issue(plan: dict, results: dict[str, dict], state: dict, run: dict) -
         outcome = result["outcome"]
         streak = state.get("points", {}).get(key, {}).get("not_ours_days", 0)
         if outcome in ("no_result", "harness_error"):
-            detail = result.get("harness_error") or result.get("note") or ""
-            said = f" It said: {code(detail, 300)}" if detail else ""
-            todo.append(f"{code(key)} left no usable result.{said}")
+            todo.append(_unusable(result))
         elif outcome == "test_deps_unresolvable":
             todo.append(
                 f"{code(key)}: {code(_version(result))} installs on its own, but not beside what "
@@ -1147,12 +1609,42 @@ def health_issue(plan: dict, results: dict[str, dict], state: dict, run: dict) -
             )
         elif outcome in NOT_OURS and streak >= 2:
             todo.append(
-                f"{code(key)}: {code(_version(result))} {OUTCOME_WORDS[outcome]}, "
+                f"{code(key)}: {code(_version(result))} {_outcome_words(result)}, "
                 f"on {streak} days running."
             )
         else:
             continue
         marks.append([key, outcome])
+    mine = list(marks)
+    cadence = plan.get("cadence", kinds.ISSUE_WRITER)
+    # What a run of another cadence found wrong with itself, as it left it in the state:
+    # that run writes no issue, so this is where it is said.
+    for other, kept in sorted((state.get("health") or {}).items()):
+        if other == cadence or not isinstance(kept, dict):
+            continue
+        for mark in kept.get("marks") or []:
+            if not (isinstance(mark, list) and len(mark) == 2):
+                continue
+            todo.append(
+                f"From the {clean(other, 20)} run of {code(kept.get('date', ''))}: "
+                f"{code(mark[0])}: {code(mark[1])}"
+            )
+            marks.append([f"{other}:{mark[0]}", str(mark[1])])
+    # And whether the other cadences run at all: a schedule that stopped says nothing.
+    for name, kind in kinds.KINDS.items():
+        if cadence in kind.cadences:
+            continue
+        last = ((state.get("kinds") or {}).get(name) or {}).get("last_complete")
+        try:
+            age = (date.fromisoformat(run["date"]) - date.fromisoformat(last)).days
+        except (TypeError, ValueError):
+            continue  # never completed yet: there is no day to count from
+        if age > kind.fresh_days:
+            todo.append(
+                f"No whole run has run the {kind.label} points since {code(last)} "
+                f"({age} days). Their schedule may have stopped."
+            )
+            marks.append([name, "stale"])
     body = [
         "<!-- compat-key: health -->",
         f"<!-- compat-fingerprint: {_fingerprint(sorted(marks))} -->",
@@ -1176,6 +1668,8 @@ def health_issue(plan: dict, results: dict[str, dict], state: dict, run: dict) -
         "fingerprint": _fingerprint(sorted(marks)),
         "open": bool(todo),
         "changes": todo,
+        # This run's own problems, for the state of a run that writes no issue.
+        "marks": [[str(a), str(b)] for a, b in mine],
     }
 
 
@@ -1208,14 +1702,51 @@ def died_issue(url: str = "") -> dict:
     }
 
 
-def wanted_issues(plan: dict, results: dict[str, dict], state: dict, run: dict) -> list[dict]:
+def wanted_issues(
+    plan: dict,
+    results: dict[str, dict],
+    state: dict,
+    run: dict,
+    *,
+    late: bool = False,
+    quiet: frozenset[str] | set[str] = frozenset(),
+) -> list[dict]:
     """Every issue this run has a say about.
 
     A run of one adapter knows nothing about the others, so it has no say
     about the two issues that speak for the whole run and must not close them.
+
+    A run that is behind (`late`) has a say about a subject only when it is the newest
+    word on all of it: it ran it, and no later run has spoken for any point of it that
+    this run ran (`quiet` holds the subjects for which one has).
     """
-    wanted = [adapter_issue(name, plan, results, run, state) for name in sorted(plan["adapters"])]
+    if plan.get("cadence", kinds.ISSUE_WRITER) != kinds.ISSUE_WRITER:
+        # One run writes issues. What this one found is in the state, and is on the issue,
+        # dated, the next time that run reports.
+        return []
+    subjects = set(plan["adapters"])
     if not plan.get("partial"):
+        # Also what is not an adapter of the plan: a subject with a result today, or with
+        # a point the state still remembers (a kind another cadence runs, a set of frameworks).
+        subjects |= {r.get("subject", r["adapter"]) for r in results.values()}
+        for entry in (state.get("points") or {}).values():
+            identity = entry.get("point") or {}
+            if identity.get("kind", "framework") in kinds.KINDS and identity.get("subject"):
+                subjects.add(identity["subject"])
+        # And a subject this run has just forgotten a point of, because its kind was
+        # retired or nothing declares it any more. No later run will know of it, so this
+        # one has the say about what it left open.
+        for item in state.get("retired") or []:
+            if isinstance(item, dict) and item.get("subject"):
+                subjects.add(str(item["subject"]))
+    if late:
+        # Rewritten from this run's results, an issue a later run wrote would lose what
+        # that run found and this one did not run, and close.
+        subjects = {r.get("subject", r["adapter"]) for r in results.values()} - set(quiet)
+    wanted = [adapter_issue(name, plan, results, run, state) for name in sorted(subjects)]
+    if not plan.get("partial") and not late:
+        # How the run itself stands is the newest run's to say: a run that is behind would
+        # put an old plan's problems back, and close what a later run that died opened.
         wanted += [health_issue(plan, results, state, run), died_issue()]
     return wanted
 
@@ -1314,6 +1845,10 @@ def sync_issue(gh: GitHub, wanted: dict, existing: list[dict], assignee: str = "
         if changed:
             text = "What needs doing changed:\n\n" + "\n".join(f"- {c}" for c in wanted["changes"])
             gh.do(f"comment on #{mine['number']}", "POST", f"{path}/comments", {"body": text})
+        if wanted.get("left"):
+            # A check that left while it was not passing. The body says so today only.
+            text = "No longer run:\n\n" + "\n".join(f"- {c}" for c in wanted["left"])
+            gh.do(f"comment on #{mine['number']}", "POST", f"{path}/comments", {"body": text})
     else:
         text = wanted.get("closing") or "Nothing here needs doing any more. Closing."
         gh.do(f"comment on #{mine['number']}", "POST", f"{path}/comments", {"body": text})
@@ -1326,8 +1861,10 @@ def sync_issue(gh: GitHub, wanted: dict, existing: list[dict], assignee: str = "
 def summary(plan: dict, results: dict[str, dict], reasons: list[str], actions: list[str]) -> str:
     lines = ["## Compatibility run", ""]
     lines.append("**Red:** " + "; ".join(clean(r) for r in reasons) if reasons else "**Green.**")
-    for name, info in sorted(plan["adapters"].items()):
-        mine = [r for r in results.values() if r["adapter"] == name]
+    subjects = set(plan["adapters"]) | {r.get("subject", r["adapter"]) for r in results.values()}
+    for name in sorted(subjects):
+        info = subject_info(name, plan)
+        mine = [r for r in results.values() if r.get("subject", r["adapter"]) == name]
         lines += ["", f"### {clean(info['label'])}", "", *_table(mine)]
         if _left_out(mine):
             lines += ["", *_left_out(mine)]
@@ -1336,6 +1873,10 @@ def summary(plan: dict, results: dict[str, dict], reasons: list[str], actions: l
             if nodes:
                 lines += ["", f"Failing on {code(_version(result))}:"]
                 lines += [f"- {code(node, 300)}" for node in nodes[:40]]
+            if result["outcome"] in ("no_result", "harness_error"):
+                # Only a run on the default branch writes the health issue. A run on a
+                # branch or in a fork has this page alone to say why.
+                lines += ["", _unusable(result)]
     lines += ["", "### Issue actions", ""]
     lines += [f"- {clean(action)}" for action in actions] or ["- none"]
     return "\n".join(lines) + "\n"
@@ -1367,14 +1908,16 @@ def gate_rehearsal(plan: dict, results: dict[str, dict], run: dict) -> str:
     Printed by every run, so the gate's verdict is seen daily and not for the first time
     on the day of a release. It decides nothing here."""
     said = ["", "### If this commit were released now", ""]
-    if run.get("scope") != "all" or run.get("ref") != gate.MAIN_REF:
-        # A run of one adapter, or a run on a branch, proves nothing to the gate whatever
-        # it found, and saying "no run" from inside a run would be a strange thing to read.
+    proving = gate.PROOF in kinds.due(run.get("cadence") or kinds.ISSUE_WRITER)
+    if run.get("scope") != "all" or run.get("ref") != gate.MAIN_REF or not proving:
+        # A run of one adapter, a run on a branch, or a run of a cadence that does not ask
+        # about the tested ranges proves nothing to the gate whatever it found, and saying
+        # "no run" from inside a run would be a strange thing to read.
         return "\n".join(
             [
                 *said,
                 "This run cannot say: the release gate reads only whole runs on the default "
-                "branch, and this is not one.",
+                "branch that ask about the tested ranges, and this is not one.",
                 "",
             ]
         )
@@ -1432,11 +1975,28 @@ def main(argv: list[str] | None = None) -> int:
     run["red"] = bool(reasons)
     # And how many lines the run writes, so a reader can tell that one is missing.
     run["points"] = len(results)
-    new_state = next_state(state, results, run, results_dir, plan)
+    tip = os.environ.get("COMPAT_TIP")
+    late = behind(state, run, tip, results)
+    new_state = next_state(state, results, run, results_dir, plan, late=bool(late))
     locks, forgotten = new_state.pop("_locks"), new_state.pop("_forget")
+    # What the run found that a later run has already spoken for.
+    older = set(new_state.pop("_older"))
+    # What each cadence other than the one that writes issues last found wrong with itself.
+    health = {k: v for k, v in (state.get("health") or {}).items() if isinstance(v, dict)}
+    cadence = plan.get("cadence", kinds.ISSUE_WRITER)
+    if not plan.get("partial") and not late:
+        health.pop(cadence, None)
+        if cadence != kinds.ISSUE_WRITER:
+            own = health_issue(plan, results, new_state, run)["marks"]
+            health[cadence] = {"date": run["date"], "marks": own}
+    new_state["health"] = health
 
+    # The pages are of the day they are written, which for a run that is behind is not the
+    # day of its plan.
+    as_of = max(run["date"], today) if late else run["date"]
     gh = GitHub(os.environ.get("GITHUB_REPOSITORY", ""), write=args.write)
-    wanted = wanted_issues(plan, results, new_state, run)
+    quiet = {results[key].get("subject", results[key]["adapter"]) for key in older}
+    wanted = wanted_issues(plan, results, new_state, run, late=bool(late), quiet=quiet)
     existing = gh.issues() if os.environ.get("GITHUB_REPOSITORY") else []
     gh.ensure_label()
     for issue in wanted:
@@ -1459,14 +2019,22 @@ def main(argv: list[str] | None = None) -> int:
                 json.dumps(files), encoding="utf-8"
             )
         state_file.write_text(json.dumps(new_state, indent=1, sort_keys=True), encoding="utf-8")
-        render.write_site(state_dir, new_state, run["date"])
+        render.write_site(state_dir, new_state, as_of)
     if args.preview:
         # What the pages would say after this run, for a run that writes nothing.
-        render.write_site(Path(args.preview), new_state, run["date"])
+        render.write_site(Path(args.preview), new_state, as_of)
 
     text = summary(
         plan, results, reasons, gh.log if args.write else [f"(dry run) {a}" for a in gh.log]
     )
+    if late:
+        text += (
+            f"\n### This run is behind\n\nIt adds what only it knows and takes nothing away: "
+            f"{late}. It forgets nothing, writes nothing over what a later run found "
+            f"({len(older)} of its {len(results)} results are on its lines only), and has no "
+            "say about the run's own health. Start a new run to say how things stand now "
+            "(`gh workflow run compat.yml`).\n"
+        )
     text += gate_rehearsal(plan, results, run)
     print(text)
     target = os.environ.get("GITHUB_STEP_SUMMARY")

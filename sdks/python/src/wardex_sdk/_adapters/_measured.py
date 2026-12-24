@@ -53,8 +53,8 @@ class Measured:
     is unmeasured. Empty when the ranges are measured from their first release."""
 
 
-#: Every adapter this release ships, and what its suite was last run against
-#: (2026-10-10). An empty tuple means the adapter's framework has no version
+#: Every adapter this release ships, and the release lines of its framework its
+#: suite passes on. An empty tuple means the adapter's framework has no version
 #: read at `init()`: Codex is a CLI, and reading its version would mean
 #: spawning it. A framework release outside this table is said to be unmeasured
 #: once, when the adapter installs on it.
@@ -67,14 +67,21 @@ MEASURED: dict[AdapterName, tuple[Measured, ...]] = {
     AdapterName.HERMES_AGENT: (),
     # The tool seam lives in a separately versioned distribution that langgraph
     # depends on, so a release of either one can move what the adapter patches.
+    # langgraph requires prebuilt 1.1.x up to 1.3.4 and prebuilt 1.2.x from 1.3.5 on, so the
+    # 1.3 line is measured on both.
     AdapterName.LANGGRAPH: (
-        Measured("langgraph", ("1.2",)),
-        Measured("langgraph-prebuilt", ("1.1",)),
+        Measured("langgraph", ("1.2", "1.3")),
+        Measured("langgraph-prebuilt", ("1.1", "1.2")),
     ),
     # 0.23 lists an agent's tools inside the agent's span rather than before opening it, so an
     # MCP listing and a failing tool gate land under the agent there, and its streamed path
-    # checks input guardrails before leaving a handoff's sender; both trees are measured.
-    AdapterName.OPENAI_AGENTS: (Measured("openai-agents", ("0.22", "0.23")),),
+    # checks input guardrails before leaving a handoff's sender. From 0.24 a run that disables its
+    # own tracing is hidden from a trace already open around it, and a run resumed after a tool
+    # approval opens its agent's span before it runs the tool. From 0.25 a streamed run makes no
+    # model call once an input guardrail has tripped. Each of these trees is measured.
+    AdapterName.OPENAI_AGENTS: (
+        Measured("openai-agents", ("0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28")),
+    ),
     # The whole major from 2.54 on: what the adapter reads is pydantic-ai's own OpenTelemetry
     # spans at instrumentation schema version 5, versioned separately from the package and
     # checked at install; the framework releases minors weekly. Below 2.54 a run cancelled
