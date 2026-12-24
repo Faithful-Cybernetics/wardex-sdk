@@ -20,4 +20,4 @@ pytest-timeout==2.4.0 \
     --hash=sha256:7e68e90b01f9eff71332b25001f85c75495fc4e3a836701876183c4bcfd0540a \
     --hash=sha256:c42667e5cdadb151aeb5b26d114aff6bdf5a907f176a007a30b940d3d865b5c2
 /home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:f6664bf816d5f16412008591267e286f648141cb9b97ec744b45ab6b84a52ed4
+    --hash=sha256:7c2bc118a8a80bbe3b141f2af5d228fcdd25783ceba6beae22edfed0f4b3d07b
