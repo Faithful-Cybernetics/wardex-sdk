@@ -3,7 +3,7 @@
  "failing": {},
  "health": {
   "weekly": {
-   "date": "2026-12-21",
+   "date": "2026-12-28",
    "marks": []
   }
  },
@@ -17,7 +17,7 @@
    "points": 3
   },
   "devbranch": {
-   "last_complete": "2026-12-21",
+   "last_complete": "2026-12-28",
    "points": 2
   },
   "framework": {
@@ -808,34 +808,34 @@
   "devbranch--langgraph": {
    "last": {
     "cause": null,
-    "commit": "2dcf04c0a38f4f1b2eac4721003c58169281a2e4",
-    "date": "2026-12-21",
+    "commit": "f978dff8890574ba408300b3edaa2ee5949e54f7",
+    "date": "2026-12-28",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-21T13:31:53Z",
-     "50811763122"
+     "2026-12-28T14:50:48Z",
+     "52319220043"
     ],
     "targets": {
-     "langgraph": "head-88bcebd3ff",
-     "langgraph-prebuilt": "head-88bcebd3ff"
+     "langgraph": "head-b792412387",
+     "langgraph-prebuilt": "head-b792412387"
     },
-    "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/50811763122"
+    "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/52319220043"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-21",
+    "date": "2026-12-28",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "langgraph": "head-88bcebd3ff",
-     "langgraph-prebuilt": "head-88bcebd3ff"
+     "langgraph": "head-b792412387",
+     "langgraph-prebuilt": "head-b792412387"
     }
    },
    "last_green": {
-    "date": "2026-12-21",
+    "date": "2026-12-28",
     "files": [
      "test_langgraph_adapter.py",
      "test_langgraph_conformance.py",
@@ -849,22 +849,22 @@
      "test_langgraph_vocabulary.py"
     ],
     "lock": "last-green/devbranch--langgraph.txt",
-    "sdk_commit": "2dcf04c0a38f4f1b2eac4721003c58169281a2e4",
+    "sdk_commit": "f978dff8890574ba408300b3edaa2ee5949e54f7",
     "selection_sha256": "f2d278ee5100d34d0969cfeee5bafa2251239318351add4620e55787dfd355c6",
     "skipped_ids": [],
     "targets": {
-     "langgraph": "head-88bcebd3ff",
-     "langgraph-prebuilt": "head-88bcebd3ff"
+     "langgraph": "head-b792412387",
+     "langgraph-prebuilt": "head-b792412387"
     }
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-21",
+    "date": "2026-12-28",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
-     "langgraph": "head-88bcebd3ff",
-     "langgraph-prebuilt": "head-88bcebd3ff"
+     "langgraph": "head-b792412387",
+     "langgraph-prebuilt": "head-b792412387"
     }
    },
    "not_ours_days": 0,
@@ -884,8 +884,8 @@
     },
     "subject": "langgraph",
     "targets": {
-     "langgraph": "head-88bcebd3ff",
-     "langgraph-prebuilt": "head-88bcebd3ff"
+     "langgraph": "head-b792412387",
+     "langgraph-prebuilt": "head-b792412387"
     },
     "watching": true
    }
@@ -893,32 +893,32 @@
   "devbranch--openai_agents": {
    "last": {
     "cause": null,
-    "commit": "2dcf04c0a38f4f1b2eac4721003c58169281a2e4",
-    "date": "2026-12-21",
+    "commit": "f978dff8890574ba408300b3edaa2ee5949e54f7",
+    "date": "2026-12-28",
     "excluded_files": [],
     "failed_ids": [],
     "outcome": "pass",
     "run": [
-     "2026-12-21T13:31:53Z",
-     "50811763122"
+     "2026-12-28T14:50:48Z",
+     "52319220043"
     ],
     "targets": {
-     "openai-agents": "head-6861fec7b3"
+     "openai-agents": "head-d5880694c1"
     },
-    "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/50811763122"
+    "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/52319220043"
    },
    "last_checked": {
     "cause": null,
-    "date": "2026-12-21",
+    "date": "2026-12-28",
     "failed_ids": [],
     "outcome": "pass",
     "python": "3.14",
     "targets": {
-     "openai-agents": "head-6861fec7b3"
+     "openai-agents": "head-d5880694c1"
     }
    },
    "last_green": {
-    "date": "2026-12-21",
+    "date": "2026-12-28",
     "files": [
      "test_conversation_boundaries.py",
      "test_openai_agents_adapter.py",
@@ -928,20 +928,20 @@
      "test_openai_agents_wire.py"
     ],
     "lock": "last-green/devbranch--openai_agents.txt",
-    "sdk_commit": "2dcf04c0a38f4f1b2eac4721003c58169281a2e4",
+    "sdk_commit": "f978dff8890574ba408300b3edaa2ee5949e54f7",
     "selection_sha256": "294754234f603531eafac5a2e206ad1c0cbffb6be9bcc0865fea621c19b930bb",
     "skipped_ids": [],
     "targets": {
-     "openai-agents": "head-6861fec7b3"
+     "openai-agents": "head-d5880694c1"
     }
    },
    "last_said": {
     "cause": null,
-    "date": "2026-12-21",
+    "date": "2026-12-28",
     "failed_ids": [],
     "outcome": "pass",
     "targets": {
-     "openai-agents": "head-6861fec7b3"
+     "openai-agents": "head-d5880694c1"
     }
    },
    "not_ours_days": 0,
@@ -961,7 +961,7 @@
     },
     "subject": "openai_agents",
     "targets": {
-     "openai-agents": "head-6861fec7b3"
+     "openai-agents": "head-d5880694c1"
     },
     "watching": true
    }
@@ -3134,45 +3134,6 @@
  "runs": [
   {
    "attempt": "1",
-   "cadence": "daily",
-   "date": "2026-12-20",
-   "id": "50565986791",
-   "points": 36,
-   "red": false,
-   "ref": "refs/heads/main",
-   "scope": "all",
-   "sdk_commit": "e96c81a374c9c361a3a9eb018182dcb3876683ad",
-   "started_at": "2026-12-20T01:38:43Z",
-   "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/50565986791"
-  },
-  {
-   "attempt": "1",
-   "cadence": "daily",
-   "date": "2026-12-20",
-   "id": "50622262081",
-   "points": 37,
-   "red": false,
-   "ref": "refs/heads/main",
-   "scope": "all",
-   "sdk_commit": "2dcf04c0a38f4f1b2eac4721003c58169281a2e4",
-   "started_at": "2026-12-20T12:00:31Z",
-   "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/50622262081"
-  },
-  {
-   "attempt": "1",
-   "cadence": "daily",
-   "date": "2026-12-20",
-   "id": "50689384483",
-   "points": 37,
-   "red": false,
-   "ref": "refs/heads/main",
-   "scope": "all",
-   "sdk_commit": "2dcf04c0a38f4f1b2eac4721003c58169281a2e4",
-   "started_at": "2026-12-20T22:36:00Z",
-   "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/50689384483"
-  },
-  {
-   "attempt": "1",
    "cadence": "weekly",
    "date": "2026-12-21",
    "id": "50811763122",
@@ -3274,6 +3235,19 @@
    "sdk_commit": "f978dff8890574ba408300b3edaa2ee5949e54f7",
    "started_at": "2026-12-27T22:59:40Z",
    "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/52184804185"
+  },
+  {
+   "attempt": "1",
+   "cadence": "weekly",
+   "date": "2026-12-28",
+   "id": "52319220043",
+   "points": 2,
+   "red": false,
+   "ref": "refs/heads/main",
+   "scope": "all",
+   "sdk_commit": "f978dff8890574ba408300b3edaa2ee5949e54f7",
+   "started_at": "2026-12-28T14:50:48Z",
+   "url": "https://github.com/Faithful-Cybernetics/wardex-sdk/actions/runs/52319220043"
   }
  ],
  "schema": 2,
