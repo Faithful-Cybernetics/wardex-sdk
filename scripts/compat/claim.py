@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import math
 import re
 import sys
 from pathlib import Path
@@ -59,6 +60,9 @@ _BOUNDS = r"\s*>=\s*(?P<lower>\d+(?:\.\d+)*)\s*,\s*<\s*(?P<upper>\d+(?:\.\d+)*)\
 
 _NUMBER = re.compile(r"\d+(?:\.\d+)*")
 
+#: The formatter's line length (`line-length` in `sdks/python/pyproject.toml`).
+_WIDTH = 100
+
 
 def holes(lines: list[str]) -> str:
     """The release lines a table of `lines` skips, as words, or "".
@@ -96,20 +100,37 @@ def bounds(entry: dict) -> tuple[str, str]:
     return entry["since"] or lines[0], ".".join(map(str, (*top[:-1], top[-1] + 1)))
 
 
-def _tuple(items: tuple[str, ...]) -> str:
-    """A tuple of strings as the formatter leaves it: `("0.2",)`, `("0.22", "0.23")`."""
+def _tuple(items: tuple[str, ...], indent: str = "", room: float = math.inf) -> str:
+    """A tuple of strings as the formatter leaves it: `("0.2",)`, `("0.22", "0.23")`, or one
+    item to a line when it does not fit in `room` columns."""
     inside = ", ".join(f'"{item}"' for item in items)
-    return f"({inside},)" if len(items) == 1 else f"({inside})"
+    text = f"({inside},)" if len(items) == 1 else f"({inside})"
+    if len(text) <= room:
+        return text
+    return "(\n" + "".join(f'{indent}    "{item}",\n' for item in items) + f"{indent})"
 
 
-def _call(entry: dict) -> str:
-    """A row as the source spells it."""
-    text = f'Measured("{entry["distribution"]}", {_tuple(entry["minors"])}'
+def _args(entry: dict, indent: str = "", width: float = math.inf) -> list[str]:
+    """What a row passes, each spelled to stand on its own line under `indent`."""
+    room = width - len(indent) - len(",")
+    args = [f'"{entry["distribution"]}"', _tuple(entry["minors"], indent, room)]
     if entry["known_bad"]:
-        text += f", known_bad={_tuple(entry['known_bad'])}"
+        name = "known_bad="
+        args.append(name + _tuple(entry["known_bad"], indent, room - len(name)))
     if entry["since"]:
-        text += f', since="{entry["since"]}"'
-    return text + ")"
+        args.append(f'since="{entry["since"]}"')
+    return args
+
+
+def _call(entry: dict, indent: str, room: int) -> str:
+    """A row as the formatter leaves it: on one line when it fits in `room` columns, else one
+    argument to a line. Written any other way, the next command would undo the formatting."""
+    text = f"Measured({', '.join(_args(entry))})"
+    if len(text) <= room:
+        return text
+    inner = indent + "    "
+    lines = "".join(f"{inner}{arg},\n" for arg in _args(entry, inner, _WIDTH))
+    return f"Measured(\n{lines}{indent})"
 
 
 # --- the three files, each rewritten from a row ---------------------------------
@@ -126,7 +147,13 @@ def write_table(source: str, entry: dict) -> str:
             continue
         start = sum(len(line) for line in lines[: node.lineno - 1]) + node.col_offset
         end = sum(len(line) for line in lines[: node.end_lineno - 1]) + node.end_col_offset
-        return source[:start] + _call(entry) + source[end:]
+        opening = lines[node.lineno - 1]
+        indent = opening[: len(opening) - len(opening.lstrip())]
+        after = lines[node.end_lineno - 1][node.end_col_offset :].rstrip()
+        room = _WIDTH - node.col_offset - len(after)
+        # In the line endings the file already has.
+        ending = "\r\n" if opening.endswith("\r\n") else "\n"
+        return source[:start] + _call(entry, indent, room).replace("\n", ending) + source[end:]
     raise SystemExit(f"{entry['distribution']} has no row in the table of tested versions")
 
 

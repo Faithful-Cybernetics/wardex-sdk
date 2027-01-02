@@ -82,6 +82,22 @@ def test_widening_a_range_changes_the_table_the_pin_and_every_readme_phrase(tree
     assert _texts(tree) == before, "taking the line out again gives back the same bytes"
 
 
+def test_a_row_too_long_for_one_line_is_wrapped_and_unwraps_to_the_same_bytes(tree):
+    """A range grows by one line at every framework release, so its row outgrows the line length
+    sooner or later. Each step is undone on the way back, whatever shape the row had there."""
+    dist = _a_row_with_two_lines(tree)["distribution"]
+    added, before = [], []
+    for _ in range(12):
+        added.append(_line_after(_row(tree, dist)))
+        before.append(_texts(tree)[claim.MEASURED])
+        assert claim.main(["widen", dist, added[-1]], root=tree) == 0
+        assert max(map(len, _texts(tree)[claim.MEASURED].splitlines())) <= 100
+    assert set(added) <= set(_row(tree, dist)["minors"])
+    for line, source in zip(reversed(added), reversed(before), strict=True):
+        assert claim.main(["narrow", dist, "--drop", line], root=tree) == 0
+        assert _texts(tree)[claim.MEASURED] == source
+
+
 def test_a_comment_beside_a_row_survives_the_rewrite(tree):
     source = (tree / claim.MEASURED).read_text(encoding="utf-8")
     comments = [line for line in source.splitlines() if line.strip().startswith("#")]
