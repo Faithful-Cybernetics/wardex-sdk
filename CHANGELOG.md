@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0b3] - 2027-01-02
+
 ### Changed
 
 - **The OpenAI Agents adapter is tested on `openai-agents` 0.22 through 0.30,
@@ -20,6 +22,9 @@ All notable changes to this project are documented here. The format follows
   untraced and there is no span for them.
 
 ## [0.7.0b2] - 2026-12-20
+
+This version was tagged but never published to PyPI. What it lists reaches
+`pip install` with 0.7.0b3.
 
 ### Added
 
