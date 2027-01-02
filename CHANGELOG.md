@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The OpenAI Agents adapter is tested on `openai-agents` 0.22 through 0.30,
+  not only through 0.28.** On 0.29 and 0.30 `init()` no longer says the
+  release is untested, and `wardex.diagnostics()` reports the adapter
+  `measured=True`. The adapter itself is unchanged. From 0.29 the framework
+  traces the guardrails attached to a function tool, so each one that runs is
+  now an `evaluate` span inside that tool's span, named
+  `Tool input (<guardrail>)` or `Tool output (<guardrail>)`, with its verdict.
+  One that rejects the call with a message for the model is an error on its
+  own span only. One that stops the run is an error on the tool, the agent
+  and the run too, as it was before. Before 0.29 the framework runs them
+  untraced and there is no span for them.
+
 ## [0.7.0b2] - 2026-12-20
 
 ### Added
