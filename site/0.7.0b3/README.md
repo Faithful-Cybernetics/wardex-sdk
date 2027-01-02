@@ -1,6 +1,6 @@
 # Compatibility of wardex 0.7.0b3, before its release is run
 
-The daily run has not yet run `wardex-sdk==0.7.0b3` as PyPI serves it: it is not published, or no run since has planned it. As long as none has, this page shows what the run found for wardex built from `main`, whose version string that is (commit `6b62f79710`). No row here is a result of the published wheel. 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `f978dff889`, `devbranch--openai_agents` at `f978dff889`.
+The daily run has not yet run `wardex-sdk==0.7.0b3` as PyPI serves it: it is not published, or no run since has planned it. As long as none has, this page shows what the run found for wardex built from `main`, whose version string that is (commit `6c08aecc9f`). No row here is a result of the published wheel. 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `f978dff889`, `devbranch--openai_agents` at `f978dff889`.
 
 Generated on 2 Jan 2027 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
 
