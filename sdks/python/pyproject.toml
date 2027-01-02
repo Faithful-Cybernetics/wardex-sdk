@@ -95,15 +95,15 @@ test = [
     # is langgraph's choice. It requires prebuilt 1.1.x up to 1.3.4 and 1.2.x from
     # 1.3.5 on.
     "langgraph-prebuilt>=1.1,<1.3",
-    # 0.22.x through 0.28.x are measured: the Responses request shape on
+    # 0.22.x through 0.30.x are measured: the Responses request shape on
     # Runner.run / Runner.run_streamed, the `transfer_to_<agent>` handoff tool
     # name, the trace exporter's hardcoded `/v1/traces/ingest` endpoint and the
     # `httpx2` client it rides are all internals the surface probe cannot see —
     # the wire test plus this pin IS the floor. This range resolves to the newest
-    # 0.28.x; CI runs the openai-agents tests once more on 0.22.3, and the daily
+    # 0.30.x; CI runs the openai-agents tests once more on 0.22.3, and the daily
     # compatibility run on every line between, because releases inside the
     # range build different trees.
-    "openai-agents>=0.22,<0.29",
+    "openai-agents>=0.22,<0.31",
     # 2.x is measured from 2.54 on: the adapter reads pydantic-ai's own
     # OpenTelemetry spans (instrumentation schema version 5), not its internals,
     # so a minor release does not move what it reads; a schema version other

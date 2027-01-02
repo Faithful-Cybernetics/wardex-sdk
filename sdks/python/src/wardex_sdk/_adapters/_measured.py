@@ -78,9 +78,13 @@ MEASURED: dict[AdapterName, tuple[Measured, ...]] = {
     # checks input guardrails before leaving a handoff's sender. From 0.24 a run that disables its
     # own tracing is hidden from a trace already open around it, and a run resumed after a tool
     # approval opens its agent's span before it runs the tool. From 0.25 a streamed run makes no
-    # model call once an input guardrail has tripped. Each of these trees is measured.
+    # model call once an input guardrail has tripped. From 0.29 a function tool's own guardrails
+    # each open a span, inside the tool's. Each of these trees is measured.
     AdapterName.OPENAI_AGENTS: (
-        Measured("openai-agents", ("0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28")),
+        Measured(
+            "openai-agents",
+            ("0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28", "0.29", "0.30"),
+        ),
     ),
     # The whole major from 2.54 on: what the adapter reads is pydantic-ai's own OpenTelemetry
     # spans at instrumentation schema version 5, versioned separately from the package and

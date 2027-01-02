@@ -202,6 +202,15 @@ def _tripwire_skips_the_model_stream() -> bool:
     return _framework_line() >= (0, 25)
 
 
+def _tool_guardrails_open_spans() -> bool:
+    """Whether the framework traces the guardrails attached to a function tool.
+
+    Through openai-agents 0.28 they run untraced inside the tool's span. From 0.29 each one opens a
+    guardrail span there, named `Tool input (<name>)` or `Tool output (<name>)`.
+    """
+    return _framework_line() >= (0, 29)
+
+
 def _framework_line() -> tuple[int, int]:
     """The installed openai-agents release line, as `(major, minor)`."""
     import importlib.metadata
@@ -2699,6 +2708,118 @@ def test_a_passing_guardrail_inside_a_hosts_except_block_is_a_pass(agents_env, s
     assert (evaluate.status, evaluate.error_type) == (StatusCode.OK, None)
     assert evaluate.evaluation.score_label == "pass"
     assert _extra(evaluate)["wardex.evaluation.triggered"] is False
+
+
+def _tool_guarded(*, before: str, after: str = "allow") -> Agent:
+    """One agent whose tool makes an LLM call of its own, between a guardrail on its input and one
+    on its output. Each is told what to do: "allow", "reject" (the model reads a refusal and the
+    run goes on), "halt" (the run stops) or "raise" (the guardrail itself fails)."""
+    import openai
+    from agents import (
+        ToolGuardrailFunctionOutput,
+        function_tool,
+        tool_input_guardrail,
+        tool_output_guardrail,
+    )
+
+    def verdict(what: str) -> Any:
+        if what == "raise":
+            raise RuntimeError("the guardrail failed")
+        return {
+            "allow": ToolGuardrailFunctionOutput.allow,
+            "reject": lambda: ToolGuardrailFunctionOutput.reject_content("no"),
+            "halt": ToolGuardrailFunctionOutput.raise_exception,
+        }[what]()
+
+    @tool_input_guardrail(name="check_args")
+    def check_args(data):  # noqa: ANN001, ANN202
+        return verdict(before)
+
+    @tool_output_guardrail(name="check_result")
+    def check_result(data):  # noqa: ANN001, ANN202
+        return verdict(after)
+
+    @function_tool(tool_input_guardrails=[check_args], tool_output_guardrails=[check_result])
+    def get_weather(city: str) -> str:
+        openai.OpenAI().responses.create(model="gpt-4o-mini", input=city)
+        return f"sunny in {city}"
+
+    return Agent(name="agent_a", instructions="a", tools=[get_weather], model="gpt-4o-mini")
+
+
+def _decide_guarded_tool(inp: object) -> list[dict]:
+    """The agent asks for the tool once; the tool's own call, whose input is plain text, is
+    answered outright."""
+    if isinstance(inp, str) and inp != "hi":
+        return _DONE
+    return _decide_weather_then_done(inp)
+
+
+def test_a_tools_guardrails_are_recorded_inside_the_tool_they_guard(agents_env, scenario):
+    """A tool's guardrails run on the tool's own task, before and after its body, so each
+    `evaluate` must give the tool its place back: the LLM call the body makes belongs to the tool,
+    not to the guardrail that ran before it. A release that does not trace them leaves the same
+    tree without the two spans."""
+    scenario(_decide_guarded_tool)
+    _init()
+    try:
+        assert _run(_tool_guarded(before="allow")).final_output == "done"
+        spans = _spans()
+    finally:
+        wardex.close()
+    tool = _one(spans, "execute_tool get_weather")
+    assert (tool.status, tool.error_type) == (StatusCode.OK, None)
+    evaluates = [s for s in spans if s.name.startswith("evaluate ")]
+    expected = ["evaluate Tool input (check_args)", "evaluate Tool output (check_result)"]
+    assert [s.name for s in evaluates] == (expected if _tool_guardrails_open_spans() else [])
+    for s in evaluates:
+        assert s.parent_span_id == tool.context.span_id
+        assert _edge(s) == (ParentSource.UNIT_ACTIVE, 1.0, ())
+        assert (s.status, s.evaluation.score_label) == (StatusCode.OK, "pass")
+    agent = _one(spans, "invoke_agent agent_a")
+    calls = sorted(_chat_spans(spans), key=lambda s: s.start_time_ns)
+    asked_by = [agent.context.span_id, tool.context.span_id, agent.context.span_id]
+    assert [s.parent_span_id for s in calls] == asked_by
+
+
+@pytest.mark.parametrize(
+    ("what", "raised", "label", "error"),
+    [
+        ("reject", None, "tripwire", "guardrail_tripwire"),
+        ("halt", "ToolInputGuardrailTripwireTriggered", "tripwire", "guardrail_tripwire"),
+        ("raise", "UserError", "not_rendered", "RuntimeError"),
+    ],
+)
+def test_a_tool_guardrail_that_stops_its_tool_says_how(
+    agents_env, scenario, what, raised, label, error
+):
+    """The body never runs in any of the three. A refusal the model reads leaves the tool, the
+    agent and the run as they were; the other two fail all three, as they do on a release that does
+    not trace the guardrail."""
+    scenario(_decide_guarded_tool)
+    _init()
+    try:
+        if raised is None:
+            assert _run(_tool_guarded(before=what)).final_output == "done"
+        else:
+            with pytest.raises(Exception) as caught:
+                _run(_tool_guarded(before=what))
+            assert type(caught.value).__name__ == raised
+        spans = _spans()
+    finally:
+        wardex.close()
+    tool = _one(spans, "execute_tool get_weather")
+    assert not [s for s in _chat_spans(spans) if s.parent_span_id == tool.context.span_id]
+    for name in (tool.name, "invoke_agent agent_a", "invoke_workflow Agent workflow"):
+        assert (_one(spans, name).status is StatusCode.ERROR) == (raised is not None), name
+    evaluates = [s for s in spans if s.name.startswith("evaluate ")]
+    if not _tool_guardrails_open_spans():
+        assert evaluates == []
+        return
+    evaluate = _one(evaluates, "evaluate Tool input (check_args)")
+    assert evaluate.parent_span_id == tool.context.span_id
+    assert (evaluate.status, evaluate.error_type) == (StatusCode.ERROR, error)
+    assert evaluate.evaluation.score_label == label
 
 
 # --------------------------------------------------------------------------
