@@ -511,5 +511,5 @@ typing-inspection==0.4.5 \
 uvicorn==0.58.0 \
     --hash=sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e \
     --hash=sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f
-/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
-    --hash=sha256:60e0d9600afa3451b9944da56af2fc3f1c9fc09063ae9fbc55cb20ca15483e13
+/home/runner/work/wardex-sdk/wardex-sdk/dist/wardex_sdk-0.7.0b3-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl \
+    --hash=sha256:547d446b172429c35fdea211042266e3c07e843d5283fbfc6c671c6ced00dda2

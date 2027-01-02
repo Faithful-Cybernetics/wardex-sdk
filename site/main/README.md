@@ -1,6 +1,6 @@
 # Compatibility of the default branch
 
-What the daily run found for wardex built from `main` (version string `0.7.0b2`, commit `b72b24dfb3`). 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `f978dff889`, `devbranch--openai_agents` at `f978dff889`.
+What the daily run found for wardex built from `main` (version string `0.7.0b3`, commit `6b62f79710`). 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `f978dff889`, `devbranch--openai_agents` at `f978dff889`.
 
 Generated on 2 Jan 2027 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
 
