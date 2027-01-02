@@ -118,7 +118,8 @@ def load_results(plan: dict, results_dir: Path) -> dict[str, dict]:
     """One result per planned point. A missing or malformed one is `no_result`.
 
     Each artifact is read from its own directory and must name the point the
-    directory is for, so one point cannot speak for another.
+    directory is for, so one point cannot speak for another. A result outside such
+    a directory is not read: only its own words would say whose it is.
     """
     results = {}
     for point in plan["points"]:

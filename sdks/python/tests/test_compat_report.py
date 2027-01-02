@@ -15,6 +15,7 @@ import random
 import re
 import sys
 from datetime import datetime, timezone
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import pytest
@@ -174,6 +175,69 @@ def test_a_result_that_names_another_point_or_another_version_is_not_believed(tm
     wrong = other / f"compat-point-{_TOP['key']}" / "result.json"
     wrong.write_text(json.dumps(_result(_FLOOR)), encoding="utf-8")
     assert report.load_results(plan, other)[_TOP["key"]]["outcome"] == "no_result"
+
+
+def _download(results_dir: Path, uploaded: dict[str, dict], *, lone_is_loose: bool) -> None:
+    """Lay out `results` as the report job's download step does, from `artifact -> files`.
+
+    `actions/download-artifact` gives each artifact its pattern matches a folder of its
+    own name. From v5 on it drops that folder when exactly one artifact matches.
+    """
+    text = (Path(__file__).resolve().parents[3] / ".github/workflows/compat.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "merge-multiple" not in text, "the points would write into each other's folders"
+    (pattern,) = re.findall(r"^ +pattern: (\S+)$", text, flags=re.M)
+    results_dir.mkdir()
+    matched = {name: files for name, files in uploaded.items() if fnmatchcase(name, pattern)}
+    for name, files in matched.items():
+        folder = results_dir if lone_is_loose and len(matched) == 1 else results_dir / name
+        for path, content in files.items():
+            (folder / path).parent.mkdir(parents=True, exist_ok=True)
+            (folder / path).write_text(content, encoding="utf-8")
+
+
+def _uploads(*left: dict) -> dict[str, dict]:
+    """What a run has uploaded once these points, and no others, have left a result."""
+    uploaded = {"compat-plan": {"plan.json": "{}"}, "compat-wheel": {"wardex.whl": ""}}
+    for left_by in left:
+        uploaded[f"compat-point-{left_by['key']}"] = {
+            "result.json": json.dumps(_result(left_by)),
+            "lock.txt": f"{left_by['key']}==1\n",
+        }
+    return uploaded
+
+
+@pytest.mark.parametrize("lone_is_loose", [False, True], ids=["v4", "v5_and_later"])
+@pytest.mark.parametrize("left", [(), (_FLOOR,), (_TOP,), (_FLOOR, _TOP)], ids=len)
+def test_each_point_that_left_a_result_is_read_however_few_did(tmp_path, left, lone_is_loose):
+    plan = _plan(_FLOOR, _TOP)
+    _download(tmp_path / "results", _uploads(*left), lone_is_loose=lone_is_loose)
+    results = report.load_results(plan, tmp_path / "results")
+    passed = {left_by["key"] for left_by in left}
+    assert {key for key, result in results.items() if result["outcome"] == "pass"} == passed
+    after = report.next_state({}, results, _RUN, tmp_path / "results", plan)
+    locks = {key: lock.read_text(encoding="utf-8") for key, lock in after["_locks"].items()}
+    assert locks == {key: f"{key}==1\n" for key in passed}
+
+
+@pytest.mark.parametrize("lone_is_loose", [False, True], ids=["v4", "v5_and_later"])
+def test_the_only_point_that_left_a_result_cannot_speak_for_another(tmp_path, lone_is_loose):
+    """Its artifact holds whatever the code it ran wrote, a folder named for another
+    point included."""
+    uploaded = _uploads(_FLOOR)
+    forged = {f"compat-point-{_TOP['key']}/result.json": json.dumps(_result(_TOP))}
+    uploaded[f"compat-point-{_FLOOR['key']}"].update(forged)
+    _download(tmp_path / "results", uploaded, lone_is_loose=lone_is_loose)
+    results = report.load_results(_plan(_FLOOR, _TOP), tmp_path / "results")
+    assert results[_FLOOR["key"]]["outcome"] == "pass"
+    assert results[_TOP["key"]]["outcome"] == "no_result"
+
+
+def test_a_result_outside_a_point_s_folder_is_not_read(tmp_path):
+    """Only its own words would say which point left it."""
+    (tmp_path / "result.json").write_text(json.dumps(_result(_TOP)), encoding="utf-8")
+    assert report.load_results(_plan(_TOP), tmp_path)[_TOP["key"]]["outcome"] == "no_result"
 
 
 def test_an_outcome_the_report_does_not_know_is_no_result(tmp_path):
