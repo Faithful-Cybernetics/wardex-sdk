@@ -1293,6 +1293,7 @@ def test_ws_spans_are_assembled_inline():
 import asyncio  # noqa: E402
 import http.server  # noqa: E402
 import ssl  # noqa: E402
+from dataclasses import dataclass  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import wardex_sdk as wardex  # noqa: E402
@@ -1364,55 +1365,124 @@ def _verify_ctx() -> ssl.SSLContext:
     return ssl.create_default_context(cafile=str(_FIXTURES / "cert.pem"))
 
 
-def _max_loop_drift(url: str) -> float:
-    """Drive one big SSE request on an asyncio loop while a 1 ms watchdog
-    coroutine measures how far its wakeups drift. Returns max drift (s)."""
+@dataclass(frozen=True)
+class _Parse:
+    """One `parse_llm_semantics` call: who ran it, when, and its CPU time."""
+
+    thread: threading.Thread
+    start: float
+    end: float
+    cpu: float
+
+
+def _drive_loop(
+    url: str, requests: int, parses: list[_Parse]
+) -> tuple[list[list[tuple[float, float]]], threading.Thread]:
+    """Send big SSE requests from an asyncio loop on which a second coroutine
+    keeps waking up. Returns, per request, one `(woke_at, cpu)` pair per
+    wakeup, where `cpu` is what the LOOP THREAD itself spent since the wakeup
+    before; and the thread the loop ran on."""
     import httpx
 
-    async def scenario() -> float:
-        drifts: list[float] = []
+    async def scenario() -> tuple[list[list[tuple[float, float]]], threading.Thread]:
+        turns: list[list[tuple[float, float]]] = [[]]
         stop = asyncio.Event()
 
-        async def watchdog() -> None:
-            loop = asyncio.get_running_loop()
+        async def ticker() -> None:
             while not stop.is_set():
-                before = loop.time()
+                before = time.thread_time()
                 await asyncio.sleep(0.001)
-                drifts.append(loop.time() - before - 0.001)
+                turns[-1].append((time.perf_counter(), time.thread_time() - before))
 
-        dog = asyncio.ensure_future(watchdog())
+        ticking = asyncio.ensure_future(ticker())
         async with httpx.AsyncClient(verify=_verify_ctx()) as client:
-            await client.post(f"{url}/v1/chat/completions", json={"model": "gpt-4o-mini"})
-        # One extra beat so a stall at response completion is measured too.
-        await asyncio.sleep(0.05)
+            for sent in range(1, requests + 1):
+                await client.post(f"{url}/v1/chat/completions", json={"model": "gpt-4o-mini"})
+                # The parse follows the response: keep the loop turning until
+                # it is over, and a little longer, so that what the exchange
+                # still costs the loop lands in this request's turns.
+                deadline = time.monotonic() + 5.0
+                while len(parses) < sent and time.monotonic() < deadline:
+                    await asyncio.sleep(0.001)
+                await asyncio.sleep(0.02)
+                turns.append([])
         stop.set()
-        await dog
-        return max(drifts) if drifts else 0.0
+        await ticking
+        return turns[:requests], threading.current_thread()
 
     return asyncio.run(scenario())
 
 
-def test_loop_thread_is_not_stalled_by_a_large_response(big_sse_tls_server):
-    """§6-1 — the promise "Capture itself never blocks your coroutines", made
-    true and pinned. Asserted against a same-test wardex-off BASELINE, not
-    an absolute number (a loaded CI machine drifts on its own): before the
-    deferred split the on-minus-off difference measured the whole ~40 ms
-    parse; the bound leaves a wide margin under that and far above noise."""
-    drift_off = _max_loop_drift(big_sse_tls_server)
+def test_loop_thread_is_not_stalled_by_a_large_response(big_sse_tls_server, monkeypatch):
+    """§6-1 — the promise "Capture itself never blocks your coroutines", on a
+    real asyncio loop, a real TLS socket and a real HTTP client.
 
+    The parse can block the loop in two ways, and each has its own assertion:
+    it runs on the loop's thread, or it runs on the worker and keeps the GIL.
+
+    None of them reads how late a wakeup was. That is what this test used to
+    compare, and on shared CI runners it failed now and then with the parse
+    exactly where it belongs: a late wakeup also counts time the machine gave
+    to someone else and a garbage collection that happened to run. (It counts
+    the few milliseconds that capturing a body this large costs outside the
+    parse, too. That cost is real, and this test puts no number on it.) What
+    is read instead does not turn on how busy the machine is:
+
+    * which thread ran the parse;
+    * the CPU time the loop's own thread spent in one turn, against the CPU
+      time the same parse cost in the same run. A parse on the loop makes one
+      turn cost at least a whole parse, whatever function it was called
+      through and however slow the machine is;
+    * how often the loop woke up WHILE the parse ran. A parse that keeps the
+      GIL allows none.
+
+    Load can only add to a turn and only take wakeups away, so the last two
+    are read from the best of the requests; a parse that came back does it on
+    every one of them."""
+    requests = 3
+    parses: list[_Parse] = []
+    real = seam_mod.parse_llm_semantics
+
+    def spy(*args, **kwargs):
+        start, cpu = time.perf_counter(), time.thread_time()
+        try:
+            return real(*args, **kwargs)
+        finally:
+            spent = time.thread_time() - cpu
+            parses.append(_Parse(threading.current_thread(), start, time.perf_counter(), spent))
+
+    monkeypatch.setattr(seam_mod, "parse_llm_semantics", spy)
     wardex.init(intercept=True, transport=RecordingTransport())
+    # A full collection walks the heap the whole suite has built up, on
+    # whichever thread triggers it. That cost is not wardex's.
+    collecting = gc.isenabled()
+    gc.disable()
     try:
-        drift_on = _max_loop_drift(big_sse_tls_server)
+        turns, loop_thread = _drive_loop(big_sse_tls_server, requests, parses)
         wardex.flush()
         spans = [s for e in _hub.get_client()._transport.envelopes for s in e.spans]
-        assert any(s.gen_ai is not None for s in spans), (
-            "the exchange was not captured as an LLM call — the drift measurement went vacuous"
-        )
     finally:
+        if collecting:
+            gc.enable()
         wardex.close()
 
-    assert drift_on - drift_off < 0.010, (
-        f"wardex added {1000 * (drift_on - drift_off):.1f} ms of event-loop stall "
-        f"(on={1000 * drift_on:.1f} ms, off={1000 * drift_off:.1f} ms) — the parse "
-        "is back on the loop thread"
+    assert sum(s.gen_ai is not None for s in spans) == requests, (
+        "the exchanges were not captured as LLM calls — the measurement went vacuous"
+    )
+    assert len(parses) == requests
+    assert loop_thread not in {p.thread for p in parses}, "the parse is back on the loop thread"
+
+    worst_turn = min(max(cpu for _, cpu in request) for request in turns)
+    parse_cpu = min(p.cpu for p in parses)
+    assert worst_turn < parse_cpu / 2, (
+        f"on every request one turn of the loop cost its thread {1000 * worst_turn:.1f} ms of CPU "
+        f"or more, and a parse costs {1000 * parse_cpu:.1f} ms — a parse-sized step is back on "
+        "the loop thread"
+    )
+    woken = [
+        sum(p.start < woke_at < p.end for woke_at, _ in request)
+        for request, p in zip(turns, parses, strict=True)
+    ]
+    assert max(woken) >= 3, (
+        f"the loop woke up {woken} times while the parses ran — the parse holds the GIL"
     )
