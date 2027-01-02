@@ -1,6 +1,6 @@
 # Compatibility of the default branch
 
-What the daily run found for wardex built from `main` (version string `0.7.0b2`, commit `f978dff889`).
+What the daily run found for wardex built from `main` (version string `0.7.0b2`, commit `b72b24dfb3`). 2 of the rows below were last run by another run, at another commit of `main`: `devbranch--langgraph` at `f978dff889`, `devbranch--openai_agents` at `f978dff889`.
 
 Generated on 2 Jan 2027 from the run records on this branch; nothing here is written by hand. A row marked *watching* is run and reported and never turns the run red. A pass older than 3 days is shown as when it last passed, not as passing. How to reproduce a row: [AGENTS.md](https://github.com/Faithful-Cybernetics/wardex-sdk/blob/main/AGENTS.md).
 
@@ -9,7 +9,7 @@ Generated on 2 Jan 2027 from the run records on this branch; nothing here is wri
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.205, langgraph 1.3.6, langgraph-prebuilt 1.2.0, openai-agents 0.28.0, pydantic-ai-slim 2.85.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| frameworks together (watching) | newest tested release | `claude-agent-sdk 0.2.205, langgraph 1.3.6, langgraph-prebuilt 1.2.0, openai-agents 0.30.0, pydantic-ai-slim 2.85.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
 
 ## claude-agent-sdk
 
@@ -58,18 +58,16 @@ Generated on 2 Jan 2027 from the run records on this branch; nothing here is wri
 
 ## openai-agents
 
-- Tested range, as this build states it: `openai-agents` 0.22.x, 0.23.x, 0.24.x, 0.25.x, 0.26.x, 0.27.x, 0.28.x
+- Tested range, as this build states it: `openai-agents` 0.22.x, 0.23.x, 0.24.x, 0.25.x, 0.26.x, 0.27.x, 0.28.x, 0.29.x, 0.30.x
 - Evidence: the framework itself runs in the test.
 - Newest release on PyPI when last planned: `0.30.0`
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
 | development branch (watching) | head of the default branch | `openai-agents head-d5880694c1` | `3.14` | pass | 28 Dec 2026 | 28 Dec 2026 |
-| beside another instrumentation (watching) | newest tested release | `openai-agents 0.28.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
-| framework release | newer than the tested range | `openai-agents 0.29.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
-| framework release | newer than the tested range | `openai-agents 0.30.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
-| framework release | newest tested release | `openai-agents 0.28.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
-| framework release | newest tested release, oldest Python | `openai-agents 0.28.0` | `3.10` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| beside another instrumentation (watching) | newest tested release | `openai-agents 0.30.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| framework release | newest tested release | `openai-agents 0.30.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| framework release | newest tested release, oldest Python | `openai-agents 0.30.0` | `3.10` | pass | 2 Jan 2027 | 2 Jan 2027 |
 | framework release | oldest tested release | `openai-agents 0.22.0` | `3.10` | pass | 2 Jan 2027 | 2 Jan 2027 |
 | framework release | newest patch of a tested line | `openai-agents 0.22.3` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
 | framework release | newest patch of a tested line | `openai-agents 0.23.1` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
@@ -77,20 +75,22 @@ Generated on 2 Jan 2027 from the run records on this branch; nothing here is wri
 | framework release | newest patch of a tested line | `openai-agents 0.25.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
 | framework release | newest patch of a tested line | `openai-agents 0.26.2` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
 | framework release | newest patch of a tested line | `openai-agents 0.27.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| framework release | newest patch of a tested line | `openai-agents 0.28.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| framework release | newest patch of a tested line | `openai-agents 0.29.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
 
 ## openai_agents__langgraph
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `langgraph 1.3.6, langgraph-prebuilt 1.2.0, openai-agents 0.28.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| frameworks together (watching) | newest tested release | `langgraph 1.3.6, langgraph-prebuilt 1.2.0, openai-agents 0.30.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
 
 ## openai_agents__pydantic_ai
 
 
 | Check | What | Version | Python | Result | Last run | Last pass |
 |---|---|---|---|---|---|---|
-| frameworks together (watching) | newest tested release | `openai-agents 0.28.0, pydantic-ai-slim 2.85.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
+| frameworks together (watching) | newest tested release | `openai-agents 0.30.0, pydantic-ai-slim 2.85.0` | `3.14` | pass | 2 Jan 2027 | 2 Jan 2027 |
 
 ## pydantic-ai
 
